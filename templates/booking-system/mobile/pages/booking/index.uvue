@@ -1,0 +1,618 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { uploadAvatar } from '@/api/user'
+import { request } from '@/http'
+import { toast } from '@/utils/feedback'
+
+interface BookingServiceOption {
+  id: number
+  title: string
+  category?: string
+  price: string | number
+  duration?: number
+}
+
+interface BookingSlotOption {
+  id: number
+  service_id: number
+  date: string
+  start_time: string
+  end_time: string
+  capacity: number
+  booked_count: number
+  remaining_capacity?: number
+  status: number
+}
+
+interface BookingOrderRecord {
+  id: number
+  order_no: string
+  service_id: number
+  slot_id: number
+  booking_date: string
+  contact_name: string
+  contact_mobile: string
+  status: number
+  remark?: string
+}
+
+const services = ref<BookingServiceOption[]>([])
+const slots = ref<BookingSlotOption[]>([])
+const myOrders = ref<BookingOrderRecord[]>([])
+const selectedCategory = ref<string>('')
+const selectedService = ref<number>(0)
+const selectedSlotId = ref<number>(0)
+const bookingDate = ref<string>(new Date().toISOString().slice(0, 10))
+const contactName = ref('')
+const contactMobile = ref('')
+const remark = ref('')
+const avatarUrl = ref('')
+const uploadingAvatar = ref(false)
+const submitting = ref(false)
+const cancellingId = ref<number>(0)
+const needLoginPrompt = ref(false)
+
+const categories = computed<string[]>(() => {
+  const set = new Set<string>()
+  for (const s of services.value) {
+    if (s.category) {
+      set.add(s.category)
+    }
+  }
+  return Array.from(set)
+})
+
+const filteredServices = computed<BookingServiceOption[]>(() => {
+  if (!selectedCategory.value) {
+    return services.value
+  }
+  return services.value.filter((s) => s.category === selectedCategory.value)
+})
+
+function extractErrorInfo(err: unknown, fallback: string): { message: string; code: number; status: number } {
+  if (err && typeof err === 'object') {
+    const rec = err as { message?: unknown; code?: unknown; status?: unknown }
+    return {
+      message: typeof rec.message === 'string' && rec.message ? rec.message : fallback,
+      code: typeof rec.code === 'number' ? rec.code : 0,
+      status: typeof rec.status === 'number' ? rec.status : 0,
+    }
+  }
+  return { message: fallback, code: 0, status: 0 }
+}
+
+function goToLogin() {
+  uni.navigateTo({ url: '/pages/login/index' })
+}
+
+async function fetchSlots(serviceId: number, date = '') {
+  if (!serviceId) {
+    slots.value = []
+    selectedSlotId.value = 0
+    return
+  }
+  try {
+    const data: Record<string, unknown> = { service_id: serviceId }
+    if (date) {
+      data.date = date
+    }
+    const res = await request<BookingSlotOption[]>({
+      path: '/booking/slots',
+      data,
+      authenticated: false,
+    })
+    slots.value = (res || []).filter((s) => s.status === 1 && s.booked_count < s.capacity)
+    selectedSlotId.value = slots.value.length > 0 ? slots.value[0].id : 0
+  } catch (err: unknown) {
+    toast.error(extractErrorInfo(err, '加载可用时段失败').message)
+  }
+}
+
+async function fetchServices(category = '') {
+  try {
+    const res = await request<BookingServiceOption[]>({
+      path: '/booking/services',
+      data: category ? { category } : undefined,
+      authenticated: false,
+    })
+    services.value = res || []
+    if (services.value.length > 0) {
+      selectedService.value = services.value[0].id
+      await fetchSlots(selectedService.value, bookingDate.value)
+    } else {
+      selectedService.value = 0
+      slots.value = []
+      selectedSlotId.value = 0
+    }
+  } catch (err: unknown) {
+    toast.error(extractErrorInfo(err, '加载服务失败').message)
+  }
+}
+
+async function selectService(serviceId: number) {
+  selectedService.value = serviceId
+  await fetchSlots(serviceId, bookingDate.value)
+}
+
+async function selectCategory(category: string) {
+  selectedCategory.value = category
+  const first = filteredServices.value[0]
+  if (first) {
+    await selectService(first.id)
+  } else {
+    selectedService.value = 0
+    slots.value = []
+    selectedSlotId.value = 0
+  }
+}
+
+async function handleDateChange() {
+  if (selectedService.value) {
+    await fetchSlots(selectedService.value, bookingDate.value)
+  }
+}
+
+function selectSlot(slotId: number) {
+  selectedSlotId.value = slotId
+}
+
+async function fetchMyOrders() {
+  try {
+    const res = await request<{ list: BookingOrderRecord[]; total: number }>({
+      path: '/booking/myOrders',
+      authenticated: true,
+    })
+    myOrders.value = res?.list || []
+    needLoginPrompt.value = false
+  } catch (err: unknown) {
+    const info = extractErrorInfo(err, '')
+    if (info.code === 401 || info.status === 401) {
+      needLoginPrompt.value = true
+    }
+  }
+}
+
+async function handleAvatarUpload(filePath: string) {
+  uploadingAvatar.value = true
+  try {
+    const res = await uploadAvatar(filePath)
+    avatarUrl.value = res.url
+    toast.success('会员头像已更新')
+  } catch (err: unknown) {
+    toast.error(extractErrorInfo(err, '头像上传失败').message)
+  } finally {
+    uploadingAvatar.value = false
+  }
+}
+
+function chooseAvatarUpload() {
+  if (uploadingAvatar.value) return
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (chooseRes) => {
+      const rawPaths = chooseRes.tempFilePaths
+      const filePath = Array.isArray(rawPaths) ? (rawPaths[0] ?? '') : (rawPaths ? String(rawPaths) : '')
+      if (!filePath) return
+      void handleAvatarUpload(filePath)
+    },
+  })
+}
+
+async function submitBooking() {
+  if (!selectedService.value) {
+    toast.warning('请选择预约服务')
+    return
+  }
+  if (!selectedSlotId.value) {
+    toast.warning('请选择可预约时段')
+    return
+  }
+  if (!contactName.value.trim() || !contactMobile.value.trim()) {
+    toast.warning('请填写姓名与手机号')
+    return
+  }
+  if (remark.value.trim().length > 255) {
+    toast.warning('预约备注不能超过255字')
+    return
+  }
+  submitting.value = true
+  try {
+    await request({
+      path: '/booking/create',
+      method: 'POST',
+      data: {
+        service_id: selectedService.value,
+        slot_id: selectedSlotId.value,
+        contact_name: contactName.value.trim(),
+        contact_mobile: contactMobile.value.trim(),
+        remark: remark.value.trim(),
+      },
+    })
+    needLoginPrompt.value = false
+    toast.success('预约提交成功')
+    contactName.value = ''
+    contactMobile.value = ''
+    remark.value = ''
+    await fetchSlots(selectedService.value, bookingDate.value)
+    await fetchMyOrders()
+  } catch (err: unknown) {
+    const info = extractErrorInfo(err, '预约失败')
+    const isUnauth = info.code === 401 || info.status === 401 || info.message.includes('登录')
+    if (isUnauth) {
+      needLoginPrompt.value = true
+      toast.warning('请先登录会员账号后再提交预约')
+    } else {
+      toast.error(info.message)
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function cancelBooking(orderId: number) {
+  cancellingId.value = orderId
+  try {
+    await request({
+      path: '/booking/cancel',
+      method: 'POST',
+      data: { id: orderId },
+    })
+    toast.success('预约已取消')
+    await fetchSlots(selectedService.value, bookingDate.value)
+    await fetchMyOrders()
+  } catch (err: unknown) {
+    toast.error(extractErrorInfo(err, '取消失败').message)
+  } finally {
+    cancellingId.value = 0
+  }
+}
+
+function statusLabel(status: number): string {
+  const map: Record<number, string> = { 0: '待确认', 1: '已确认', 2: '已完成', 3: '已取消' }
+  return map[status] ?? '未知'
+}
+
+onMounted(() => {
+  void fetchServices()
+  void fetchMyOrders()
+})
+</script>
+
+<template>
+  <view class="page">
+    <view class="header-bar">
+      <text class="booking-page-title">在线预约</text>
+      <hw-button
+        size="small"
+        variant="plain"
+        :loading="uploadingAvatar"
+        :text="avatarUrl ? '更换头像' : '上传头像'"
+        aria-label="上传会员头像"
+        @click="chooseAvatarUpload"
+      />
+    </view>
+
+    <view class="card">
+      <text class="section-title">1. 选择服务项目</text>
+      <view v-if="categories.length > 0" class="category-bar" aria-label="服务分类筛选">
+        <view
+          class="category-pill"
+          :class="{ 'category-pill-active': selectedCategory === '' }"
+          @click="selectCategory('')"
+        >
+          <text class="category-pill-text" :class="{ 'category-pill-text-active': selectedCategory === '' }">全部</text>
+        </view>
+        <view
+          v-for="cat in categories"
+          :key="cat"
+          class="category-pill"
+          :class="{ 'category-pill-active': selectedCategory === cat }"
+          @click="selectCategory(cat)"
+        >
+          <text class="category-pill-text" :class="{ 'category-pill-text-active': selectedCategory === cat }">{{ cat }}</text>
+        </view>
+      </view>
+      <view v-if="filteredServices.length === 0" class="empty-tip">
+        <text class="empty-tip-text">暂无可预约服务项目</text>
+      </view>
+      <view
+        v-for="item in filteredServices"
+        :key="item.id"
+        class="service-card"
+        :class="{ 'service-card-active': selectedService === item.id }"
+        @click="selectService(item.id)"
+      >
+        <view class="service-card-main">
+          <text class="service-title" :class="{ 'active-text': selectedService === item.id }">{{ item.title }}</text>
+          <text class="service-meta">服务时长 {{ item.duration || 60 }} 分钟</text>
+        </view>
+        <view class="service-card-price">
+          <text class="price-text">¥{{ item.price }}</text>
+        </view>
+      </view>
+
+      <text class="section-title section-gap">2. 选择预约时段</text>
+      <hw-field
+        v-model="bookingDate"
+        label="预约日期"
+        placeholder="YYYY-MM-DD"
+        aria-label="预约日期"
+        @blur="handleDateChange"
+        @confirm="handleDateChange"
+      />
+      <view v-if="slots.length === 0" class="empty-tip">
+        <text class="empty-tip-text">当前暂无可约时段</text>
+      </view>
+      <view
+        v-for="slot in slots"
+        :key="slot.id"
+        class="slot-item"
+        :class="{ 'slot-item-active': selectedSlotId === slot.id }"
+        @click="selectSlot(slot.id)"
+      >
+        <text class="slot-text" :class="{ 'active-text': selectedSlotId === slot.id }">
+          {{ slot.date }} {{ slot.start_time }}-{{ slot.end_time }} (余 {{ slot.capacity - slot.booked_count }} 名额)
+        </text>
+      </view>
+
+      <text class="section-title section-gap">3. 填写联系信息</text>
+      <hw-field
+        v-model="contactName"
+        label="联系人"
+        placeholder="请输入姓名"
+        clearable
+        aria-label="联系人姓名"
+      />
+      <hw-field
+        v-model="contactMobile"
+        label="手机号"
+        placeholder="请输入手机号"
+        clearable
+        aria-label="联系人手机号"
+      />
+      <hw-field
+        v-model="remark"
+        label="备注"
+        placeholder="选填预约备注（最多255字）"
+        :maxlength="255"
+        clearable
+        aria-label="预约备注"
+      />
+
+      <!-- @hw-custom-start: mobile-booking-extensions -->
+      <!-- @hw-custom-end: mobile-booking-extensions -->
+
+      <view v-if="needLoginPrompt" class="login-prompt">
+        <text class="login-prompt-text">当前尚未登录会员账号，登录后即可提交预约并查看个人预约记录。</text>
+        <hw-button
+          size="small"
+          type="warning"
+          variant="plain"
+          text="前往登录"
+          aria-label="前往登录会员账号"
+          @click="goToLogin"
+        />
+      </view>
+
+      <view class="submit-wrap">
+        <hw-button
+          block
+          :loading="submitting"
+          text="立即预约"
+          aria-label="提交在线预约"
+          @click="submitBooking"
+        />
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">我的预约记录</text>
+      <view v-if="myOrders.length === 0" class="empty-tip">
+        <text class="empty-tip-text">暂无预约记录</text>
+      </view>
+      <view v-for="order in myOrders" :key="order.id" class="order-item">
+        <view class="order-info">
+          <text class="order-title">{{ order.booking_date }} · {{ order.order_no }} ({{ statusLabel(order.status) }})</text>
+          <text v-if="order.remark" class="order-remark">备注：{{ order.remark }}</text>
+        </view>
+        <hw-button
+          v-if="order.status < 2"
+          size="small"
+          type="danger"
+          :loading="cancellingId === order.id"
+          text="取消预约"
+          aria-label="取消本人预约"
+          @click="cancelBooking(order.id)"
+        />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style scoped>
+.header-bar {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.booking-page-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #192b3e;
+}
+
+.section-gap {
+  margin-top: 28rpx;
+}
+
+.category-bar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 12rpx;
+}
+
+.category-pill {
+  padding: 8rpx 20rpx;
+  border-radius: 28rpx;
+  background-color: #f1f5f9;
+  margin-right: 14rpx;
+  margin-bottom: 12rpx;
+}
+
+.category-pill-active {
+  background-color: #e6f4f2;
+}
+
+.category-pill-text {
+  font-size: 24rpx;
+  color: #475569;
+}
+
+.category-pill-text-active {
+  color: #087f70;
+  font-weight: 600;
+}
+
+.service-card {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  border-width: 1rpx;
+  border-style: solid;
+  border-color: #e4e9ed;
+  border-radius: 16rpx;
+  background-color: #f8fafc;
+}
+
+.service-card-active {
+  border-color: #087f70;
+  background-color: #eef9f7;
+}
+
+.service-card-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-right: 20rpx;
+}
+
+.service-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #192b3e;
+}
+
+.service-meta {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #687587;
+}
+
+.service-card-price {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.price-text {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #087f70;
+}
+
+.slot-item {
+  padding: 18rpx 16rpx;
+  border-bottom-width: 1rpx;
+  border-bottom-style: solid;
+  border-bottom-color: #eef2f6;
+}
+
+.slot-item-active {
+  background-color: #eef9f7;
+  border-radius: 12rpx;
+}
+
+.slot-text {
+  font-size: 26rpx;
+  color: #192b3e;
+}
+
+.active-text {
+  color: #087f70;
+  font-weight: 700;
+}
+
+.empty-tip {
+  padding: 16rpx 0;
+}
+
+.empty-tip-text {
+  color: #94a3b8;
+  font-size: 26rpx;
+}
+
+.login-prompt {
+  margin-top: 24rpx;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  background-color: #fffbeb;
+  border-width: 1rpx;
+  border-style: solid;
+  border-color: #fde68a;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.login-prompt-text {
+  flex: 1;
+  margin-right: 16rpx;
+  font-size: 24rpx;
+  color: #92400e;
+  line-height: 36rpx;
+}
+
+.submit-wrap {
+  margin-top: 28rpx;
+}
+
+.order-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom-width: 1rpx;
+  border-bottom-style: solid;
+  border-bottom-color: #eef2f6;
+}
+
+.order-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-right: 16rpx;
+}
+
+.order-title {
+  font-size: 26rpx;
+  color: #192b3e;
+}
+
+.order-remark {
+  margin-top: 6rpx;
+  color: #687587;
+  font-size: 24rpx;
+}
+</style>

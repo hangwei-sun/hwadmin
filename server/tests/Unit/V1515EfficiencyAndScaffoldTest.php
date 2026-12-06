@@ -72,7 +72,7 @@ final class V1515EfficiencyAndScaffoldTest extends TestCase
             $this->assertStringContainsString('if (!num || num <= 0) return \'-\'', $pcViewCode);
 
             $mobileApiPath = $sandbox . '/admin-ui/mobile/src/api/quick_feedback.ts';
-            $mobilePagePath = $sandbox . '/admin-ui/mobile/src/pages/quick_feedback/index.vue';
+            $mobilePagePath = $sandbox . '/admin-ui/mobile/src/pages/quick_feedback/index.uvue';
             $this->assertFileExists($mobileApiPath);
             $this->assertFileExists($mobilePagePath);
 
@@ -82,7 +82,12 @@ final class V1515EfficiencyAndScaffoldTest extends TestCase
             $this->assertStringNotContainsString("path: '/api/", $mobileApiCode);
 
             $mobilePageCode = (string) file_get_contents($mobilePagePath);
-            $this->assertStringContainsString("definePage({ layout: 'default', style: { navigationBarTitleText: '反馈单' } })", $mobilePageCode);
+            $this->assertStringNotContainsString('definePage(', $mobilePageCode);
+            $this->assertStringNotContainsString('@wot-ui/ui', $mobilePageCode);
+            $this->assertStringContainsString("@/utils/feedback", $mobilePageCode);
+            $this->assertStringContainsString('<hw-field', $mobilePageCode);
+            $this->assertStringContainsString('<hw-button', $mobilePageCode);
+            $this->assertStringContainsString('<text class="title">反馈单</text>', $mobilePageCode);
             $this->assertStringContainsString(':maxlength="64"', $mobilePageCode);
             $this->assertStringContainsString("if (!n || n <= 0) return '-'", $mobilePageCode);
         } finally {

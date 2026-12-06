@@ -54,7 +54,7 @@ class CrudCommand extends Command
             ->addOption('with-migration', null, Option::VALUE_NONE, '同时生成 Phinx 数据表与菜单同步迁移文件')
             ->addOption('with-test', null, Option::VALUE_NONE, '同时生成 PHPUnit CRUD 特征测试骨架')
             ->addOption('with-api', null, Option::VALUE_NONE, '同时生成仅返回白名单安全字段的公开 ApiController 与响应式前台骨架页')
-            ->addOption('with-mobile', null, Option::VALUE_NONE, '同时生成移动端 API 封装与 uni-app + Wot UI V2 页面骨架（admin-ui/mobile/）')
+            ->addOption('with-mobile', null, Option::VALUE_NONE, '同时生成移动端 API 封装与 uni-app x (.uvue + HwUI) 页面骨架（admin-ui/mobile/）')
             ->addOption('public-fields', null, Option::VALUE_OPTIONAL, '配合 --with-api 指定前台公开返回字段白名单（逗号分隔，可放行只展不收列）', '')
             ->addOption('submit-fields', null, Option::VALUE_OPTIONAL, '配合 --with-api 指定前台访客提交字段白名单（逗号分隔，可放行只收不展列）', '')
             ->addOption('with-nav', null, Option::VALUE_NONE, '配合 --with-api 将生成的前台页面链接挂载到默认门户首页（/）')
@@ -465,7 +465,8 @@ class CrudCommand extends Command
 
         $mobileSrc = $withMobile ? $scaffold->detectMobileSrcDir($appRootPath) : null;
         $mobileApiFile = $mobileSrc ? ($mobileSrc . DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . $pageSlug . '.ts') : '';
-        $mobilePageFile = $mobileSrc ? ($mobileSrc . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . $pageSlug . DIRECTORY_SEPARATOR . 'index.vue') : '';
+        $mobilePageFile = $mobileSrc ? ($mobileSrc . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . $pageSlug . DIRECTORY_SEPARATOR . 'index.uvue') : '';
+        $mobilePagesJsonFile = $mobileSrc ? ($mobileSrc . DIRECTORY_SEPARATOR . 'pages.json') : '';
 
         $explicitPublicFields = $scaffold->parseFieldListOption($publicFieldsOpt);
         if ($explicitPublicFields === null && is_array($entityDecl['public_fields'] ?? null)) {
@@ -528,6 +529,12 @@ class CrudCommand extends Command
                 $filesToUpdate[] = $portalViewFile;
             }
         }
+        if ($withMobile && $mobilePagesJsonFile !== '' && is_file($mobilePagesJsonFile)) {
+            $existingPagesJson = (string) file_get_contents($mobilePagesJsonFile);
+            if ($scaffold->buildMobilePagesJsonRegistration($existingPagesJson, "pages/{$pageSlug}/index", $moduleTitle) !== null) {
+                $filesToUpdate[] = $mobilePagesJsonFile;
+            }
+        }
 
         $pendingRules = [
             "需验证 {$moduleTitle} 的业务字段校验与权限按钮边界",
@@ -581,7 +588,7 @@ class CrudCommand extends Command
             }
             if ($withMobile) {
                 if ($mobileSrc) {
-                    $advisories[] = "已启用 --with-mobile：将生成移动端 API (src/api/{$pageSlug}.ts) 与页面 (src/pages/{$pageSlug}/index.vue)，pages.json 由 uni-pages 自动生成；校验请执行 pnpm --dir admin-ui mobile:check";
+                    $advisories[] = "已启用 --with-mobile：将生成移动端 API (src/api/{$pageSlug}.ts) 与页面 (src/pages/{$pageSlug}/index.uvue)，并在 src/pages.json 幂等注册路由；校验请执行 pnpm --dir admin-ui mobile:check";
                 } else {
                     $advisories[] = '已指定 --with-mobile，但未检测到 admin-ui/mobile/src 目录，已跳过移动端文件生成';
                 }
@@ -774,6 +781,13 @@ class CrudCommand extends Command
                 );
                 $this->writeFileSafe($mobileApiFile, $mobileApiCode, $incremental, $scaffold, $createdFiles, $modifiedFiles, $createdFileHashes, $modifiedFileBackups);
                 $this->writeFileSafe($mobilePageFile, $mobilePageCode, $incremental, $scaffold, $createdFiles, $modifiedFiles, $createdFileHashes, $modifiedFileBackups);
+                if ($mobilePagesJsonFile !== '' && is_file($mobilePagesJsonFile)) {
+                    $existingPagesJson = (string) file_get_contents($mobilePagesJsonFile);
+                    $updatedPagesJson = $scaffold->buildMobilePagesJsonRegistration($existingPagesJson, "pages/{$pageSlug}/index", $moduleTitle);
+                    if ($updatedPagesJson !== null) {
+                        $this->writeFileSafe($mobilePagesJsonFile, $updatedPagesJson, false, $scaffold, $createdFiles, $modifiedFiles, $createdFileHashes, $modifiedFileBackups);
+                    }
+                }
             }
 
             if ($withMenu) {

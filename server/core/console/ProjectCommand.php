@@ -335,6 +335,9 @@ class ProjectCommand extends Command
         $appliedMigrations = [];
         $appliedFileHashes = [];
         $modifiedFileBackups = [];
+        $registeredMobileRoutes = [];
+        $mobilePagesJsonPath = '';
+        $previousMobilePagesJson = null;
 
         try {
             foreach (array_merge($resolvedCopyPlan, $resolvedMigrationsPlan) as $item) {
@@ -368,6 +371,27 @@ class ProjectCommand extends Command
 
                 if ($item['kind'] === 'migration') {
                     $appliedMigrations[] = $item['target'];
+                } else {
+                    $normalizedTarget = ltrim(str_replace('\\', '/', (string) $item['target']), '/');
+                    if (preg_match('#^(?:sources/)?admin-ui/mobile/src/(pages/.+)\.uvue$#', $normalizedTarget, $routeMatch)) {
+                        $candidatePagesJson = $this->resolveTargetFilePath($effectiveRoot, 'admin-ui/mobile/src/pages.json');
+                        if (is_file($candidatePagesJson)) {
+                            $existingPagesJson = (string) file_get_contents($candidatePagesJson);
+                            $routePath = $routeMatch[1];
+                            $pageTitle = $routePath === 'pages/booking/index'
+                                ? '在线预约'
+                                : (string) ($manifest['mobile_title'] ?? ($manifest['title'] ?? $routePath));
+                            $updatedPagesJson = $scaffold->buildMobilePagesJsonRegistration($existingPagesJson, $routePath, $pageTitle);
+                            if ($updatedPagesJson !== null) {
+                                if ($previousMobilePagesJson === null) {
+                                    $previousMobilePagesJson = $existingPagesJson;
+                                    $mobilePagesJsonPath = $candidatePagesJson;
+                                }
+                                file_put_contents($candidatePagesJson, $updatedPagesJson);
+                                $registeredMobileRoutes[] = $routePath;
+                            }
+                        }
+                    }
                 }
             }
 
@@ -469,9 +493,12 @@ class ProjectCommand extends Command
                 'applied_file_hashes'   => $appliedFileHashes,
                 'modified_file_backups' => $modifiedFileBackups,
                 'synced_menus'          => array_values(array_unique($syncedMenus)),
-                'merged_entities'       => $mergedEntities,
-                'merged_modules'        => $mergedModules,
-                'previous_project_json' => $previousProjectJson,
+                'merged_entities'            => $mergedEntities,
+                'merged_modules'             => $mergedModules,
+                'previous_project_json'      => $previousProjectJson,
+                'registered_mobile_routes'   => array_values(array_unique($registeredMobileRoutes)),
+                'mobile_pages_json_path'     => $mobilePagesJsonPath,
+                'previous_mobile_pages_json' => $previousMobilePagesJson,
             ];
             $manifestSavePath = $stateDir . DIRECTORY_SEPARATOR . "{$templateName}.json";
             file_put_contents($manifestSavePath, json_encode($manifestRecord, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
@@ -575,6 +602,38 @@ class ProjectCommand extends Command
             } elseif ($path !== '' && is_file($path)) {
                 @unlink($path);
                 $deleted[] = $rel;
+            }
+        }
+
+        $routesToRemove = is_array($record['registered_mobile_routes'] ?? null)
+            ? array_values(array_filter($record['registered_mobile_routes'], static fn ($v) => is_string($v) && $v !== ''))
+            : [];
+        foreach ($deleted as $deletedRel) {
+            $normalizedRel = ltrim(str_replace('\\', '/', (string) $deletedRel), '/');
+            if (preg_match('#^(?:sources/)?admin-ui/mobile/src/(pages/.+)\.uvue$#', $normalizedRel, $delMatch)) {
+                if (!in_array($delMatch[1], $routesToRemove, true)) {
+                    $routesToRemove[] = $delMatch[1];
+                }
+            }
+        }
+        if (!empty($routesToRemove)) {
+            $pagesJsonPath = (string) ($record['mobile_pages_json_path'] ?? '');
+            if ($pagesJsonPath === '' || !is_file($pagesJsonPath)) {
+                $pagesJsonPath = $this->resolveTargetFilePath($effectiveRoot, 'admin-ui/mobile/src/pages.json');
+            }
+            if (is_file($pagesJsonPath)) {
+                $scaffold = new CrudScaffoldBuilder();
+                $currentPagesJson = (string) file_get_contents($pagesJsonPath);
+                $updatedPagesJson = $scaffold->buildMobilePagesJsonUnregistration($currentPagesJson, $routesToRemove);
+                if ($updatedPagesJson !== null) {
+                    $prevPagesJson = $record['previous_mobile_pages_json'] ?? null;
+                    if (is_string($prevPagesJson) && json_decode($updatedPagesJson, true) === json_decode($prevPagesJson, true)) {
+                        file_put_contents($pagesJsonPath, $prevPagesJson);
+                    } else {
+                        file_put_contents($pagesJsonPath, $updatedPagesJson);
+                    }
+                    $restored[] = 'admin-ui/mobile/src/pages.json';
+                }
             }
         }
 

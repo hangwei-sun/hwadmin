@@ -1,0 +1,201 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+export interface HwButtonProps {
+  text?: string
+  type?: 'primary' | 'success' | 'warning' | 'danger'
+  variant?: 'solid' | 'plain' | 'text' | 'soft'
+  size?: 'small' | 'medium'
+  block?: boolean
+  loading?: boolean
+  disabled?: boolean
+}
+
+const props = withDefaults(defineProps<HwButtonProps>(), {
+  text: '',
+  type: 'primary',
+  variant: 'solid',
+  size: 'medium',
+  block: false,
+  loading: false,
+  disabled: false,
+})
+
+const emit = defineEmits<{
+  click: []
+}>()
+
+const isInactive = computed(() => props.disabled || props.loading)
+
+const boxClass = computed(() => [
+  'hw-btn',
+  `hw-btn--${props.type}`,
+  `hw-btn--${props.variant}`,
+  `hw-btn--${props.size}`,
+  props.block ? 'hw-btn--block' : 'hw-btn--inline',
+  isInactive.value ? 'hw-btn--disabled' : '',
+])
+
+const textClass = computed(() => [
+  'hw-btn-text',
+  `hw-btn-text--${props.type}`,
+  `hw-btn-text--${props.variant}`,
+  `hw-btn-text--${props.size}`,
+])
+
+function handleClick() {
+  if (isInactive.value) return
+  emit('click')
+}
+</script>
+
+<template>
+  <view :class="boxClass" @click="handleClick">
+    <text v-if="loading" :class="textClass">处理中...</text>
+    <text v-else-if="text" :class="textClass">{{ text }}</text>
+    <slot v-else />
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.hw-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  border-width: 2rpx;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.hw-btn--inline {
+  align-self: flex-start;
+}
+
+.hw-btn--block {
+  width: 100%;
+}
+
+.hw-btn--medium {
+  height: 84rpx;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+}
+
+.hw-btn--small {
+  height: 64rpx;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  border-radius: 12rpx;
+}
+
+.hw-btn--disabled {
+  opacity: 0.55;
+}
+
+.hw-btn--primary.hw-btn--solid {
+  background-color: $hwadmin-primary;
+  border-color: $hwadmin-primary;
+}
+
+.hw-btn--success.hw-btn--solid {
+  background-color: $hwadmin-success;
+  border-color: $hwadmin-success;
+}
+
+.hw-btn--warning.hw-btn--solid {
+  background-color: $hwadmin-warning;
+  border-color: $hwadmin-warning;
+}
+
+.hw-btn--danger.hw-btn--solid {
+  background-color: $hwadmin-danger;
+  border-color: $hwadmin-danger;
+}
+
+.hw-btn--primary.hw-btn--plain {
+  background-color: $hwadmin-surface;
+  border-color: $hwadmin-primary;
+}
+
+.hw-btn--success.hw-btn--plain {
+  background-color: $hwadmin-surface;
+  border-color: $hwadmin-success;
+}
+
+.hw-btn--warning.hw-btn--plain {
+  background-color: $hwadmin-surface;
+  border-color: $hwadmin-warning;
+}
+
+.hw-btn--danger.hw-btn--plain {
+  background-color: $hwadmin-surface;
+  border-color: $hwadmin-danger;
+}
+
+.hw-btn--primary.hw-btn--soft {
+  background-color: $hwadmin-primary-soft;
+  border-color: $hwadmin-primary-soft;
+}
+
+.hw-btn--success.hw-btn--soft {
+  background-color: $hwadmin-success-soft;
+  border-color: $hwadmin-success-soft;
+}
+
+.hw-btn--warning.hw-btn--soft {
+  background-color: $hwadmin-warning-soft;
+  border-color: $hwadmin-warning-soft;
+}
+
+.hw-btn--danger.hw-btn--soft {
+  background-color: $hwadmin-danger-soft;
+  border-color: $hwadmin-danger-soft;
+}
+
+.hw-btn--text {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.hw-btn-text {
+  font-weight: 600;
+}
+
+.hw-btn-text--medium {
+  font-size: 28rpx;
+}
+
+.hw-btn-text--small {
+  font-size: 24rpx;
+}
+
+.hw-btn-text--solid {
+  color: #ffffff;
+}
+
+.hw-btn-text--primary.hw-btn-text--plain,
+.hw-btn-text--primary.hw-btn-text--soft,
+.hw-btn-text--primary.hw-btn-text--text {
+  color: $hwadmin-primary;
+}
+
+.hw-btn-text--success.hw-btn-text--plain,
+.hw-btn-text--success.hw-btn-text--soft,
+.hw-btn-text--success.hw-btn-text--text {
+  color: $hwadmin-success;
+}
+
+.hw-btn-text--warning.hw-btn-text--plain,
+.hw-btn-text--warning.hw-btn-text--soft,
+.hw-btn-text--warning.hw-btn-text--text {
+  color: $hwadmin-warning;
+}
+
+.hw-btn-text--danger.hw-btn-text--plain,
+.hw-btn-text--danger.hw-btn-text--soft,
+.hw-btn-text--danger.hw-btn-text--text {
+  color: $hwadmin-danger;
+}
+</style>

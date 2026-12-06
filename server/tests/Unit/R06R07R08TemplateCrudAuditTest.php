@@ -210,8 +210,10 @@ final class R06R07R08TemplateCrudAuditTest extends TestCase
             $this->assertSame(0, (int) $inquiry['status']);
 
             // 5. 业务闭环二：booking-system（服务与时段动态选择、容量并发冲突拦截、跨账号隔离、取消释放配额）
-            $bookingMobileVue = (string) file_get_contents($projectRoot . '/templates/booking-system/mobile/pages/booking/index.vue');
+            $bookingMobileVue = (string) file_get_contents($projectRoot . '/templates/booking-system/mobile/pages/booking/index.uvue');
             $this->assertStringNotContainsString('slot_id: 1', $bookingMobileVue, '移动端预约页严禁写死 slot_id: 1');
+            $this->assertStringNotContainsString('@wot-ui/ui', $bookingMobileVue, '移动端预约页不得引用 @wot-ui/ui');
+            $this->assertStringNotContainsString('definePage(', $bookingMobileVue, '移动端预约页不得使用 definePage(');
             $this->assertStringContainsString('/booking/slots', $bookingMobileVue);
             $this->assertStringContainsString('/booking/myOrders', $bookingMobileVue);
             $this->assertStringContainsString('/booking/cancel', $bookingMobileVue);

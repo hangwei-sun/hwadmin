@@ -1,0 +1,140 @@
+<script setup lang="ts">
+export interface HwFieldProps {
+  modelValue: string
+  label?: string
+  placeholder?: string
+  type?: 'text' | 'number' | 'idcard' | 'digit' | 'tel'
+  password?: boolean
+  maxlength?: number
+  clearable?: boolean
+}
+
+const props = withDefaults(defineProps<HwFieldProps>(), {
+  label: '',
+  placeholder: '',
+  type: 'text',
+  password: false,
+  maxlength: 140,
+  clearable: false,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  confirm: [value: string]
+  blur: [value: string]
+}>()
+
+function readEventValue(event: unknown): string {
+  if (typeof event === 'object' && event !== null) {
+    if ('detail' in event) {
+      const detail = (event as { detail?: { value?: unknown } }).detail
+      if (detail && detail.value !== undefined) {
+        return String(detail.value)
+      }
+    }
+    if ('target' in event) {
+      const target = (event as { target?: { value?: unknown } }).target
+      if (target && target.value !== undefined) {
+        return String(target.value)
+      }
+    }
+  }
+  return ''
+}
+
+function handleInput(event: unknown) {
+  emit('update:modelValue', readEventValue(event))
+}
+
+function handleConfirm(event: unknown) {
+  emit('confirm', readEventValue(event) || props.modelValue)
+}
+
+function handleBlur(event: unknown) {
+  emit('blur', readEventValue(event) || props.modelValue)
+}
+
+function handleClear() {
+  emit('update:modelValue', '')
+}
+</script>
+
+<template>
+  <view class="hw-field">
+    <view v-if="label" class="hw-field-label">
+      <text class="hw-field-label-text">{{ label }}</text>
+    </view>
+    <view class="hw-field-control">
+      <input
+        class="hw-field-input"
+        :value="modelValue"
+        :type="type"
+        :password="password"
+        :placeholder="placeholder"
+        :maxlength="maxlength"
+        placeholder-style="color: #94a3b8"
+        @input="handleInput"
+        @confirm="handleConfirm"
+        @blur="handleBlur"
+      />
+      <view v-if="clearable && modelValue" class="hw-field-clear" @click="handleClear">
+        <text class="hw-field-clear-text">×</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.hw-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-top: 18rpx;
+  padding-bottom: 18rpx;
+  border-bottom-width: 1rpx;
+  border-bottom-style: solid;
+  border-bottom-color: $hwadmin-border;
+}
+
+.hw-field-label {
+  width: 150rpx;
+  margin-right: 16rpx;
+}
+
+.hw-field-label-text {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: $hwadmin-text;
+}
+
+.hw-field-control {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 1;
+}
+
+.hw-field-input {
+  flex: 1;
+  height: 56rpx;
+  font-size: 28rpx;
+  color: $hwadmin-text;
+}
+
+.hw-field-clear {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  height: 44rpx;
+  margin-left: 12rpx;
+  border-radius: 22rpx;
+  background-color: $hwadmin-border;
+}
+
+.hw-field-clear-text {
+  font-size: 26rpx;
+  color: $hwadmin-muted;
+}
+</style>

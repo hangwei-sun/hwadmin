@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+export interface HwTagProps {
+  text?: string
+  type?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral'
+  variant?: 'solid' | 'plain'
+}
+
+const props = withDefaults(defineProps<HwTagProps>(), {
+  text: '',
+  type: 'primary',
+  variant: 'solid',
+})
+
+const boxClass = computed(() => [
+  'hw-tag',
+  `hw-tag--${props.type}`,
+  `hw-tag--${props.variant}`,
+])
+
+const textClass = computed(() => [
+  'hw-tag-text',
+  `hw-tag-text--${props.type}`,
+  `hw-tag-text--${props.variant}`,
+])
+</script>
+
+<template>
+  <view :class="boxClass">
+    <text v-if="text" :class="textClass">{{ text }}</text>
+    <slot v-else />
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.hw-tag {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  border-width: 1rpx;
+  border-style: solid;
+}
+
+.hw-tag--primary.hw-tag--solid {
+  background-color: $hwadmin-primary;
+  border-color: $hwadmin-primary;
+}
+
+.hw-tag--success.hw-tag--solid {
+  background-color: $hwadmin-success;
+  border-color: $hwadmin-success;
+}
+
+.hw-tag--warning.hw-tag--solid {
+  background-color: $hwadmin-warning;
+  border-color: $hwadmin-warning;
+}
+
+.hw-tag--danger.hw-tag--solid {
+  background-color: $hwadmin-danger;
+  border-color: $hwadmin-danger;
+}
+
+.hw-tag--neutral.hw-tag--solid {
+  background-color: $hwadmin-muted;
+  border-color: $hwadmin-muted;
+}
+
+.hw-tag--primary.hw-tag--plain {
+  background-color: $hwadmin-primary-soft;
+  border-color: $hwadmin-primary-border;
+}
+
+.hw-tag--success.hw-tag--plain {
+  background-color: $hwadmin-success-soft;
+  border-color: #bbf7d0;
+}
+
+.hw-tag--warning.hw-tag--plain {
+  background-color: $hwadmin-warning-soft;
+  border-color: #fde68a;
+}
+
+.hw-tag--danger.hw-tag--plain {
+  background-color: $hwadmin-danger-soft;
+  border-color: #fecaca;
+}
+
+.hw-tag--neutral.hw-tag--plain {
+  background-color: $hwadmin-bg;
+  border-color: $hwadmin-border;
+}
+
+.hw-tag-text {
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.hw-tag-text--solid {
+  color: #ffffff;
+}
+
+.hw-tag-text--primary.hw-tag-text--plain {
+  color: $hwadmin-primary;
+}
+
+.hw-tag-text--success.hw-tag-text--plain {
+  color: $hwadmin-success;
+}
+
+.hw-tag-text--warning.hw-tag-text--plain {
+  color: $hwadmin-warning;
+}
+
+.hw-tag-text--danger.hw-tag-text--plain {
+  color: $hwadmin-danger;
+}
+
+.hw-tag-text--neutral.hw-tag-text--plain {
+  color: $hwadmin-muted;
+}
+</style>

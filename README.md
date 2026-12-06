@@ -23,17 +23,17 @@
 
 # HwAdmin
 
-**让你的 AI 智能体读懂，并快速创造应用。** 当前源码版本 **1.6.8**。
+**让你的 AI 智能体读懂，并快速创造应用。** 当前源码版本 **1.7.0**。
 
 把统一完整发行包解压到工作区或服务器，告诉智能体想做什么即可开发与上线。网站、管理后台、小程序的环境准备、业务开发和上线配置，由 Agent 处理。
 
 - 🌐 **官网与插件市场**：[https://hwadmin.cn](https://hwadmin.cn)（在线文档、官方插件生态与版本动态）
-- 📦 **发行包下载**：[GitHub Releases](https://github.com/hangwei-sun/hwadmin/releases)（下载 `hwadmin-v1.6.8.zip` 或最新 Tag 发行包与 `.sha256` 校验文件）
+- 📦 **发行包下载**：[GitHub Releases](https://github.com/hangwei-sun/hwadmin/releases)（下载 `hwadmin-v1.7.0.zip` 或最新 Tag 发行包与 `.sha256` 校验文件）
 - ⚡ **本地 10 秒体验**：解压发行包执行 `./hw start website`（或运行下方 `docker compose up -d`），按 [START_HERE.md](START_HERE.md) 立即开启可视预览
 
 ## 你只需要这样开始
 
-下载统一完整包 `hwadmin-v1.6.8.zip`，解压后把下面这句话发给你的 Agent：
+下载统一完整包 `hwadmin-v1.7.0.zip`，解压后把下面这句话发给你的 Agent：
 
 > 先阅读 START_HERE.md，帮我做一个【你的业务目标】。先做出可以预览的版本，页面和功能确认后，再帮我部署上线。
 
@@ -64,7 +64,7 @@ Windows 使用 `./hw.ps1 start ...`。命令自动选模板、准备需要的客
 
 ## 📖 项目简介
 
-**HwAdmin** 是一套面向 **AI 智能体协同编程与全栈极速交付** 打造的全新一代开源敏捷全栈框架（后端 ThinkPHP 8.1 + ThinkORM 4，管理端 Vue 3 + Vite + TypeScript + Pinia，移动端 uni-app + Wot UI V2）。
+**HwAdmin** 是一套面向 **AI 智能体协同编程与全栈极速交付** 打造的全新一代开源敏捷全栈框架（后端 ThinkPHP 8.1 + ThinkORM 4，管理端 Vue 3 + Vite + TypeScript + Pinia，移动端 uni-app x + HwUI）。
 
 无论是个人用 AI 助手搭建网站，还是团队快速定制业务系统，HwAdmin 都坚持 **免费开源、结构清晰、规则明确、扩展不改内核**，让你和 AI 智能体读得懂、做得快。
 
@@ -77,7 +77,7 @@ Windows 使用 `./hw.ps1 start ...`。命令自动选模板、准备需要的客
   - **项目自省能力 (`php think hw:inspect --json`)**：一条 JSON 输出当前版本、数据表结构、`/adminapi` 与 `/api` 路由、权限节点与已启用插件，彻底告别接口路径幻觉。
   - **全栈 CRUD 脚手架 (`php think hw:crud --all`)**：一键生成后端 Controller/Model/Validate、Phinx 迁移、幂等菜单节点、PHPUnit 特征测试及强类型前端 `<HwTable<T>>` 页面。
   - **自动化闭环质检**：后端提供 PHPUnit 11 + SQLite 隔离测试套（`composer test` / `php think hw:test` / `wsl-dev.sh smoke`），前端提供 `pnpm check && pnpm build:sync` 构建同步链路。
-- 🚀 **现代化全栈架构**：后端采用 PHP 8.2+（推荐 8.4 LTS）严格类型与 ThinkPHP 8.1；PC 管理端采用 Vue 3 + TypeScript + Pinia；通用移动端（`admin-ui/mobile/`）基于 uni-app + Wot UI V2 支持微信小程序与 H5 双端。
+- 🚀 **现代化全栈架构**：后端采用 PHP 8.2+（推荐 8.4 LTS）严格类型与 ThinkPHP 8.1；PC 管理端采用 Vue 3 + TypeScript + Pinia；通用移动端（`admin-ui/mobile/`）基于原生 uni-app x（Vapor + `.uvue` + HwUI）支持微信小程序与 H5 双端，并兼容 HBuilderX 工程直开。
 - 🖥️ **Windows 桌面应用**：`admin-ui/src-tauri/` 使用 Tauri 2，复用 HwAdmin PC 页面和样式，提供独立桌面构建及 NSIS 安装器配置；具体业务项目配置服务端与发布签名。
 - 🗄️ **双数据库原生双栈 + 开发零配置 SQLite**：
   - 生产推荐 **MySQL 8.0+ / 8.4 LTS** 或 **PostgreSQL 16+**（兼容国产化信创数据库）。
@@ -126,7 +126,7 @@ Windows 使用 `./hw.ps1 start ...`。命令自动选模板、准备需要的客
 hwadmin/
 ├── admin-ui/              # 唯一生产级前端源码（Vue 3 + Vite + TS + Pinia）
 │   ├── src-tauri/         # Tauri 2 Windows 桌面壳，复用管理端页面与主题
-│   └── mobile/            # 通用移动端源码（unibest 精简配置 + uni-app + Wot UI V2）
+│   └── mobile/            # 通用移动端源码（原生 uni-app x + Vapor + .uvue + HwUI）
 ├── server/                # 后端应用源码（ThinkPHP 8.1 + ThinkORM 4）
 │   ├── app/               # 业务应用层（adminapi / api / install / index / common）
 │   ├── core/              # 框架核心内核（认证、CRUD、MenuSync、插件引擎、自省）

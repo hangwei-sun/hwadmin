@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const appReady = true
+void appReady
+</script>
+
+<style lang="scss">
+@import './styles/common.scss';
+</style>

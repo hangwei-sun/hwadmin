@@ -90,7 +90,7 @@ def detect_default_version(project_root: Path) -> str:
         m = re.search(r"'version'\s*=>\s*'(\d+\.\d+\.\d+)'", config_file.read_text(encoding="utf-8"))
         if m:
             return "v" + m.group(1)
-    return "v1.6.8"
+    return "v1.7.0"
 
 
 def render_deploy_docs(version: str) -> dict[str, str]:
@@ -330,13 +330,7 @@ def build_deploy_package(version: str, project_root: Path, server_dir: Path, rel
                     relative = path.relative_to(frontend_root).as_posix()
                     if (name.startswith('.env') and not name.endswith('.example')) or name.endswith(('.log', '.tsbuildinfo', '.map')) or path.is_symlink():
                         continue
-                    if (name in {'auto-imports.d.ts', 'components.d.ts'} and relative.startswith('types/')) or relative in {
-                        'mobile/src/manifest.json',
-                        'mobile/src/pages.json',
-                        'mobile/src/types/auto-import.d.ts',
-                        'mobile/src/types/uni-layouts.d.ts',
-                        'mobile/src/types/uni-pages.d.ts',
-                    }:
+                    if name in {'auto-imports.d.ts', 'components.d.ts'} and relative.startswith('types/'):
                         continue
                     files_to_pack.append((path, 'sources/admin-ui/' + relative, path.stat().st_size))
 
@@ -524,14 +518,6 @@ def build_dev_package(
                 }:
                     continue
                 if file.endswith((".log", ".tsbuildinfo", ".map", ".swp")):
-                    continue
-                if rel in {
-                    "admin-ui/mobile/src/manifest.json",
-                    "admin-ui/mobile/src/pages.json",
-                    "admin-ui/mobile/src/types/auto-import.d.ts",
-                    "admin-ui/mobile/src/types/uni-layouts.d.ts",
-                    "admin-ui/mobile/src/types/uni-pages.d.ts",
-                }:
                     continue
                 files_to_pack.append((full_p, rel, full_p.stat().st_size))
 

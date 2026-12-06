@@ -7,7 +7,7 @@
 ```
 hwadmin/
 ├── admin-ui/              # 唯一前端源码：Vue 3 + Vite + TS + Pinia 管理端
-│   ├── mobile/            # uni-app + Wot UI V2 移动端（独立依赖）
+│   ├── mobile/            # uni-app x (.uvue + HwUI) 移动端（独立依赖）
 │   └── src-tauri/         # Tauri 2 Windows 桌面壳
 ├── server/                # ThinkPHP 8.1 后端
 │   ├── app/               # 业务层：adminapi/ | api/ | index/ | common/ | install/

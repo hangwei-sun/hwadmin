@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ping } from '@/api/member'
+import { useMemberStore } from '@/store/member'
+import { toast } from '@/utils/feedback'
+
+const member = useMemberStore()
+const checking = ref(false)
+const connection = ref('尚未检测')
+
+function openBooking() {
+  uni.navigateTo({
+    url: '/pages/booking/index',
+    fail: () => {
+      toast.warning('请先应用 booking-system 模板以启用在线预约页')
+    },
+  })
+}
+
+function openMemberOrLogin() {
+  if (member.token) {
+    uni.switchTab({ url: '/pages/me/index' })
+  } else {
+    uni.navigateTo({ url: '/pages/login/index' })
+  }
+}
+
+function openComponents() {
+  uni.navigateTo({ url: '/pages-components/index/index' })
+}
+
+async function checkConnection() {
+  if (checking.value) return
+  checking.value = true
+  try {
+    const result = await ping()
+    connection.value = `v${result.version} · ${result.installed ? '已安装' : '未安装'}`
+    toast.success('已连接 HwAdmin')
+  } catch (error: unknown) {
+    connection.value = '连接未完成'
+    toast.error(error instanceof Error ? error.message : '连接失败')
+  } finally {
+    checking.value = false
+  }
+}
+</script>
+
+<template>
+  <view class="page">
+    <view class="row header-bar">
+      <image class="brand-logo" src="/static/brand/logo-horizontal.png" mode="aspectFit" />
+      <text class="eyebrow">MOBILE</text>
+    </view>
+    <text class="title">从这里，构建你的应用</text>
+    <text class="subtitle">纯原生 uni-app x (Vapor) 移动端底座，连接熟悉的 HwAdmin。轻量化组件、主题与会员接口已就位。</text>
+
+    <view class="card">
+      <view class="row">
+        <text class="section-title card-heading">核心业务体验 · 在线预约</text>
+        <hw-tag text="业务起点" type="primary" variant="plain" />
+      </view>
+      <text class="hint stack-item">
+        串联服务选品、动态时段配额、在线预约与会员订单取消；微信开发者工具预览请打开构建产物目录 admin-ui/mobile/dist/dev/mp-weixin（生产构建为 dist/build/mp-weixin）。
+      </text>
+      <view class="stack-item">
+        <hw-button text="立即进入在线预约" block @click="openBooking" />
+      </view>
+      <view class="stack-item">
+        <hw-button
+          :text="member.token ? '会员中心 / 已登录' : '会员中心 / 登录'"
+          variant="plain"
+          block
+          @click="openMemberOrLogin"
+        />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row">
+        <text class="section-title card-heading">HwUI Vapor 组件</text>
+        <hw-tag text="uni-app x" type="success" variant="plain" />
+      </view>
+      <text class="hint stack-item">纯 Flex UCSS 自研组件 · 零外部 UI 膨胀 · 微信小程序 / H5</text>
+      <view class="stack-item">
+        <hw-button text="浏览组件与主题" variant="plain" block @click="openComponents" />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row">
+        <text class="section-title card-heading">后端连接</text>
+        <hw-tag :text="connection" type="neutral" variant="plain" />
+      </view>
+      <text class="hint stack-item">对接公开健康接口 /api/index/ping，状态来自实际请求。</text>
+      <view class="stack-item">
+        <hw-button
+          text="检查接口连通性"
+          variant="plain"
+          block
+          :loading="checking"
+          @click="checkConnection"
+        />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.header-bar {
+  margin-bottom: 20rpx;
+}
+
+.brand-logo {
+  width: 240rpx;
+  height: 52rpx;
+}
+
+.card-heading {
+  margin-bottom: 0;
+}
+</style>

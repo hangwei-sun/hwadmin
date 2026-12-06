@@ -256,7 +256,7 @@ jobs:
           pnpm audit --prod --audit-level high
 
   mobile-build:
-    name: Mobile Wot UI V2 | WeChat + H5
+    name: Mobile uni-app x | WeChat + H5
     runs-on: ubuntu-latest
     defaults:
       run:

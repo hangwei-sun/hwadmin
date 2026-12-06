@@ -320,6 +320,31 @@ def _sync_website_public_assets(root: Path, project: dict, title: str) -> None:
             shutil.copy2(html_src, target_dir / 'index.html')
 
 
+def _ensure_mobile_page_registered(root: Path, route_path: str, title: str) -> None:
+    """Idempotently register a uni-app x page route in src/pages.json if it exists."""
+    _, ui_dir, _ = _resolve_layout(root)
+    candidates = [ui_dir / 'mobile/src/pages.json', root / 'admin-ui/mobile/src/pages.json']
+    seen: set[Path] = set()
+    for pages_json in candidates:
+        resolved = pages_json.resolve()
+        if resolved in seen or not pages_json.is_file():
+            continue
+        seen.add(resolved)
+        raw = pages_json.read_text(encoding='utf-8')
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            continue
+        pages = data.get('pages')
+        if not isinstance(pages, list):
+            pages = []
+            data['pages'] = pages
+        if any(isinstance(item, dict) and item.get('path') == route_path for item in pages):
+            continue
+        pages.append({'path': route_path, 'style': {'navigationBarTitleText': title}})
+        trailing = '\n' if raw.endswith('\n') else ''
+        pages_json.write_text(json.dumps(data, ensure_ascii=False, indent=2) + trailing, encoding='utf-8')
+
+
 def prepare(root, kind=None, name=None, runner=subprocess.run):
     state_file = root / '.hw-state/start.json'
     state = json.loads(state_file.read_text(encoding='utf-8')) if state_file.is_file() else {}
@@ -355,6 +380,8 @@ def prepare(root, kind=None, name=None, runner=subprocess.run):
     state_file.write_text(json.dumps({'kind': kind, 'template': template, 'prepared': True}, indent=2) + '\n', encoding='utf-8')
     if kind == 'website':
         _sync_website_public_assets(root, project, title)
+    elif kind == 'miniapp':
+        _ensure_mobile_page_registered(root, 'pages/booking/index', '在线预约')
 
     print(f'\n{app_name} 已准备好：{title}模板、数据库、示例业务数据、后台菜单与客户端依赖。', flush=True)
     print('再次运行 ./hw start 即可继续开发；已有业务文件与数据库记录不会被覆盖。', flush=True)
@@ -365,7 +392,7 @@ def prepare(root, kind=None, name=None, runner=subprocess.run):
         print('后台管理地址：http://127.0.0.1:15173/admin/', flush=True)
     elif kind == 'miniapp':
         print('后台管理地址：http://127.0.0.1:15173/admin/', flush=True)
-        print('小程序业务页面：admin-ui/mobile/src/pages/booking/index.vue', flush=True)
+        print('小程序业务页面：admin-ui/mobile/src/pages/booking/index.uvue', flush=True)
         print('小程序编译预览：pnpm --dir admin-ui/mobile dev:mp', flush=True)
         print('微信开发者工具导入目录：admin-ui/mobile/dist/dev/mp-weixin', flush=True)
     print('默认超管账号：admin / Admin12345（上线前请务必修改密码）', flush=True)

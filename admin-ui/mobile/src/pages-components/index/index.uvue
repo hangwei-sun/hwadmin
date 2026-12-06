@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { confirm, toast } from '@/utils/feedback'
+
+const enabled = ref(true)
+const inputValue = ref('')
+const popup = ref(false)
+const selectedTab = ref<'guide' | 'extend'>('guide')
+const colors = ['#087f70', '#32a18e', '#e9f6f2', '#192b3e', '#687587']
+
+function handleSwitchChange(event: unknown) {
+  if (typeof event === 'object' && event !== null && 'detail' in event) {
+    const detail = (event as { detail?: { value?: unknown } }).detail
+    if (detail && detail.value !== undefined) {
+      enabled.value = Boolean(detail.value)
+      return
+    }
+  }
+  enabled.value = !enabled.value
+}
+
+async function openConfirmDialog() {
+  const accepted = await confirm({
+    title: '确认操作',
+    content: '通用确认弹窗，可用于业务提交前确认。',
+  })
+  if (accepted) {
+    toast.success('已确认')
+  }
+}
+</script>
+
+<template>
+  <view class="page">
+    <text class="eyebrow">COMPONENTS / THEME</text>
+    <text class="title">一套组件，一致体验</text>
+    <text class="subtitle">基于纯原生 uni-app x (Vapor) 与轻量 HwUI，展示实际交互与项目品牌主题。</text>
+
+    <view class="card">
+      <text class="section-title">品牌主题</text>
+      <view class="row swatch-row">
+        <view v-for="color in colors" :key="color" class="swatch" :style="{ backgroundColor: color }" />
+      </view>
+      <text class="hint stack-item">统一品牌令牌维护在 src/uni.scss 与 src/styles/common.scss。</text>
+    </view>
+
+    <view class="card">
+      <text class="section-title">按钮与反馈</text>
+      <view class="actions">
+        <view class="action-item">
+          <hw-button text="主要按钮" @click="toast.success('组件已接入')" />
+        </view>
+        <view class="action-item">
+          <hw-button text="描边按钮" variant="plain" @click="toast.warning('这是一条提示')" />
+        </view>
+        <view class="action-item">
+          <hw-button text="打开弹层" variant="text" @click="popup = true" />
+        </view>
+        <view class="action-item">
+          <hw-button text="确认弹窗" variant="soft" @click="openConfirmDialog" />
+        </view>
+      </view>
+      <view class="actions stack-item">
+        <view class="action-item">
+          <hw-tag text="成功" type="success" />
+        </view>
+        <view class="action-item">
+          <hw-tag text="待处理" type="warning" variant="plain" />
+        </view>
+        <view class="action-item">
+          <hw-tag text="默认" type="neutral" variant="plain" />
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">输入与状态</text>
+      <hw-field v-model="inputValue" label="名称" placeholder="试着输入内容" clearable />
+      <view class="row switch-row">
+        <text class="switch-label">接收通知</text>
+        <switch :checked="enabled" color="#087f70" @change="handleSwitchChange" />
+      </view>
+      <view class="progress-wrap">
+        <progress :percent="68" active-color="#087f70" background-color="#e4e9ed" :stroke-width="6" />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="tab-bar">
+        <view
+          :class="['tab-item', selectedTab === 'guide' ? 'tab-item--active' : '']"
+          @click="selectedTab = 'guide'"
+        >
+          <text :class="['tab-text', selectedTab === 'guide' ? 'tab-text--active' : '']">使用说明</text>
+        </view>
+        <view
+          :class="['tab-item', selectedTab === 'extend' ? 'tab-item--active' : '']"
+          @click="selectedTab = 'extend'"
+        >
+          <text :class="['tab-text', selectedTab === 'extend' ? 'tab-text--active' : '']">扩展方式</text>
+        </view>
+      </view>
+      <view class="tab-content">
+        <text v-if="selectedTab === 'guide'" class="hint">
+          easycom 自动按需引入 HwUI 组件；业务页面可直接使用 hw-* 标签。
+        </text>
+        <text v-else class="hint">
+          新增 .uvue 页面放入 src/pages 并在 src/pages.json 注册；独立模块放入分包目录。
+        </text>
+      </view>
+    </view>
+
+    <hw-popup v-model="popup" title="主题延伸到每一个细节">
+      <text class="hint">弹层和页面共享主色，业务项目可以在 uni.scss 中统一定制。</text>
+      <view class="stack-item">
+        <hw-button text="完成" block @click="popup = false" />
+      </view>
+    </hw-popup>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.swatch-row {
+  margin-top: 4rpx;
+}
+
+.swatch {
+  width: 88rpx;
+  height: 88rpx;
+  border-width: 1rpx;
+  border-style: solid;
+  border-color: $hwadmin-border;
+  border-radius: 24rpx;
+}
+
+.switch-row {
+  margin-top: 24rpx;
+}
+
+.switch-label {
+  font-size: 28rpx;
+  color: $hwadmin-text;
+}
+
+.progress-wrap {
+  margin-top: 24rpx;
+}
+
+.tab-bar {
+  display: flex;
+  flex-direction: row;
+  border-bottom-width: 1rpx;
+  border-bottom-style: solid;
+  border-bottom-color: $hwadmin-border;
+}
+
+.tab-item {
+  padding-top: 12rpx;
+  padding-bottom: 16rpx;
+  margin-right: 36rpx;
+  border-bottom-width: 4rpx;
+  border-bottom-style: solid;
+  border-bottom-color: transparent;
+}
+
+.tab-item--active {
+  border-bottom-color: $hwadmin-primary;
+}
+
+.tab-text {
+  font-size: 28rpx;
+  color: $hwadmin-muted;
+}
+
+.tab-text--active {
+  color: $hwadmin-primary;
+  font-weight: 600;
+}
+
+.tab-content {
+  padding-top: 24rpx;
+}
+</style>

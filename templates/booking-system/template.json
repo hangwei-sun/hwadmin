@@ -132,8 +132,8 @@
       "target": "admin-ui/src/views/booking/order/index.vue"
     },
     {
-      "source": "mobile/pages/booking/index.vue",
-      "target": "admin-ui/mobile/src/pages/booking/index.vue"
+      "source": "mobile/pages/booking/index.uvue",
+      "target": "admin-ui/mobile/src/pages/booking/index.uvue"
     }
   ]
 }

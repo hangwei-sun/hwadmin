@@ -1,3 +1,16 @@
+## [1.7.0] - 2026-12-06
+
+### 移动端全量切换最新 `uni-app x`（Vapor 蒸汽模式）全新架构
+- **彻底抛弃旧版工程与三方重依赖（[admin-ui/mobile/](../admin-ui/mobile/)）**：
+  - 彻底移除 `unibest`、`@uni-helper/vite-plugin-uni-*`、`unocss`、`@wot-ui/ui` 及所有旧 `.vue` 页面，升级为官方原生 `uni-app x` 工程标准（`src/manifest.json` 启用 `vapor: true`、`styleIsolationVersion: "2"`、`vapor-render-target: "bytecode"`、`vapor-default-script-lang: "ts"`）；
+  - 自研轻量纯 Flex UCSS 基础组件库（`hw-button`、`hw-tag`、`hw-field`、`hw-popup`）与统一反馈模块 [feedback.ts](../admin-ui/mobile/src/utils/feedback.ts)，全文本严格包裹 `<text>`，彻底消除三方跨端编译冲突并兼容 HBuilderX 5.31+ 原生构建与 Vite CLI 双端构建；
+  - 全部核心页面升级为 `.uvue`（`App.uvue`、`pages/index/index.uvue`、`pages/login/index.uvue`、`pages/me/index.uvue`、`pages-components/index/index.uvue`），保留与 PC 端逐字节一致的 [shared-api.d.ts](../admin-ui/mobile/src/types/shared-api.d.ts) 及会员 Token 物理隔离契约。
+- **全仓模板、脚手架与打包门禁联动（[CrudScaffoldBuilder.php](../server/core/support/CrudScaffoldBuilder.php)、[build-release.py](../scripts/build-release.py)）**：
+  - 预约模板页升级为 [templates/booking-system/mobile/pages/booking/index.uvue](../templates/booking-system/mobile/pages/booking/index.uvue)，同步联动 `CrudCommand`、`ProjectCommand`、`start-project.py` 与 `docs/移动端接入指南.md`（支持 `pages.json` 幂等路由登记与回滚清理）；
+  - 更新 `build-release.py`，将作为唯一源码真相的 `admin-ui/mobile/src/manifest.json` 与 `src/pages.json` 纳入发行包；更新 `tests/http.test.mjs`、`test_p01_p06_convergence.py` 与 `R06R07R08TemplateCrudAuditTest.php`。
+- **版本号判定**：移动端底层架构由传统 `uni-app` 全量重构切换至 `uni-app x`（Vapor），涉及工程结构、文件扩展名（`.uvue`）、脚手架生成契约与打包清单变更，按语义化规范升 `minor`（`1.6.8` → `1.7.0`）。
+- **实测验证范围**：已实测 `mobile:install --frozen-lockfile`、`mobile:check`（`vue-tsc` + `node:test` + `mp-weixin` + `h5` 双端构建）、PC `admin-ui check && build:sync`、WSL `php -l`、PHPUnit（109 tests / 1564 assertions）、`wsl-dev.sh smoke`（核心 + 15 项 S02/S05/S06/S07/S08 隔离与安全断言）及 `scripts/tests/test_*.py` 全部通过。
+
 ## [1.6.8] - 2026-11-25
 
 ### CI 矩阵适配、PostgreSQL 迁移兼容与运行时冒烟修复

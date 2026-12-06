@@ -1,27 +1,13 @@
-// Adapted from unibest base 8277fab1; upstream license: LICENSE.unibest.
 import { fileURLToPath, URL } from 'node:url'
-import uni from '@uni-helper/plugin-uni'
-import UniLayouts from '@uni-helper/vite-plugin-uni-layouts'
-import UniManifest from '@uni-helper/vite-plugin-uni-manifest'
-import UniPages from '@uni-helper/vite-plugin-uni-pages'
-import UnoCSS from 'unocss/vite'
-import AutoImport from 'unplugin-auto-import/vite'
+import uniModule from '@dcloudio/vite-plugin-uni'
 import { defineConfig, loadEnv } from 'vite'
+
+const uni = (uniModule as unknown as { default: typeof uniModule }).default || uniModule
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   return {
-    plugins: [
-      UniLayouts({ dts: 'src/types/uni-layouts.d.ts' }),
-      UniManifest(),
-      UniPages({
-        subPackages: ['src/pages-components'],
-        dts: 'src/types/uni-pages.d.ts',
-      }),
-      uni(),
-      UnoCSS(),
-      AutoImport({ imports: ['vue', 'uni-app'], dts: 'src/types/auto-import.d.ts' }),
-    ],
+    plugins: [uni()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     css: { preprocessorOptions: { scss: { api: 'modern-compiler', silenceDeprecations: ['legacy-js-api'] } } },
     server: {

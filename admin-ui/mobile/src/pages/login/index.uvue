@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { register as apiRegister, wechatLogin as apiWechatLogin } from '@/api/user'
+import { useMemberStore } from '@/store/member'
+import { checkExternalConfig } from '@/utils/external-config'
+import { toast } from '@/utils/feedback'
+
+const member = useMemberStore()
+
+const activeTab = ref<'login' | 'register'>('login')
+const account = ref('')
+const password = ref('')
+const regUsername = ref('')
+const regPassword = ref('')
+const regNickname = ref('')
+const submitting = ref(false)
+const wechatProbing = ref(false)
+const wechatDiagMsg = ref('')
+
+async function submit() {
+  if (submitting.value) return
+
+  if (activeTab.value === 'login') {
+    if (!account.value.trim() || !password.value) {
+      toast.warning('请输入账号和密码')
+      return
+    }
+    submitting.value = true
+    try {
+      await member.signIn(account.value.trim(), password.value)
+      password.value = ''
+      toast.success('登录成功')
+      uni.switchTab({ url: '/pages/me/index' })
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : '登录失败')
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
+
+  if (!regUsername.value.trim() || !regPassword.value) {
+    toast.warning('请输入用户名与密码')
+    return
+  }
+  submitting.value = true
+  try {
+    await apiRegister({
+      username: regUsername.value.trim(),
+      password: regPassword.value,
+      nickname: regNickname.value.trim() || undefined,
+    })
+    toast.success('注册成功')
+    await member.signIn(regUsername.value.trim(), regPassword.value)
+    regPassword.value = ''
+    uni.switchTab({ url: '/pages/me/index' })
+  } catch (error: unknown) {
+    toast.error(error instanceof Error ? error.message : '注册失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function handleWechatAuth() {
+  if (wechatProbing.value) return
+  wechatProbing.value = true
+  wechatDiagMsg.value = ''
+  const report = checkExternalConfig()
+  const wxItem = report.items.find((item) => item.key === 'VITE_WECHAT_MP_APPID')
+  try {
+    toast.loading('检测微信授权凭据...')
+    await apiWechatLogin('mock_code_probe')
+    toast.hide()
+  } catch (error: unknown) {
+    toast.hide()
+    const baseMsg = error instanceof Error ? error.message : '微信小程序配置未就绪，缺少 AppID/AppSecret'
+    const configHint = wxItem && !wxItem.configured ? '（前端 VITE_WECHAT_MP_APPID 未配置）' : ''
+    wechatDiagMsg.value = `${baseMsg}${configHint}`
+    toast.warning(wechatDiagMsg.value)
+  } finally {
+    wechatProbing.value = false
+  }
+}
+</script>
+
+<template>
+  <view class="page">
+    <view class="row-left brand-row">
+      <image class="brand-square" src="/static/brand/logo-square.png" mode="aspectFit" />
+      <text class="eyebrow">MEMBER ACCESS</text>
+    </view>
+    <text class="title">{{ activeTab === 'login' ? '欢迎回来' : '快速注册' }}</text>
+    <text class="subtitle">使用 HwAdmin 会员账号登录</text>
+
+    <view class="card">
+      <view class="tab-header">
+        <view class="tab-btn-wrap" @click="activeTab = 'login'">
+          <text :class="['tab-btn', activeTab === 'login' ? 'tab-btn--active' : '']">账号登录</text>
+        </view>
+        <text class="tab-divider">|</text>
+        <view class="tab-btn-wrap" @click="activeTab = 'register'">
+          <text :class="['tab-btn', activeTab === 'register' ? 'tab-btn--active' : '']">快速注册</text>
+        </view>
+      </view>
+
+      <view v-if="activeTab === 'login'" class="form-box">
+        <hw-field
+          v-model="account"
+          label="账号"
+          placeholder="用户名 / 邮箱 / 手机号"
+          :maxlength="100"
+          clearable
+        />
+        <hw-field
+          v-model="password"
+          label="密码"
+          placeholder="请输入密码"
+          :maxlength="64"
+          password
+          @confirm="submit"
+        />
+      </view>
+
+      <view v-else class="form-box">
+        <hw-field
+          v-model="regUsername"
+          label="用户名"
+          placeholder="3-30位字母数字"
+          :maxlength="30"
+          clearable
+        />
+        <hw-field
+          v-model="regPassword"
+          label="密码"
+          placeholder="至少6位密码"
+          :maxlength="64"
+          password
+        />
+        <hw-field
+          v-model="regNickname"
+          label="昵称"
+          placeholder="用户显示昵称(选填)"
+          :maxlength="50"
+          clearable
+        />
+      </view>
+
+      <view class="stack-item">
+        <hw-button
+          :text="activeTab === 'login' ? '登录' : '立即注册'"
+          block
+          :loading="submitting"
+          @click="submit"
+        />
+      </view>
+
+      <view class="stack-item">
+        <hw-button
+          text="微信授权登录（诊断）"
+          type="success"
+          variant="plain"
+          size="small"
+          block
+          :loading="wechatProbing"
+          @click="handleWechatAuth"
+        />
+      </view>
+
+      <text v-if="wechatDiagMsg" class="diag-error stack-item">{{ wechatDiagMsg }}</text>
+      <text class="hint stack-item">当前连接已有会员接口。若微信凭据未配置，系统将返回明确诊断错误。</text>
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.brand-row {
+  margin-bottom: 16rpx;
+}
+
+.brand-square {
+  width: 56rpx;
+  height: 56rpx;
+  margin-right: 16rpx;
+}
+
+.tab-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 16rpx;
+}
+
+.tab-btn-wrap {
+  padding: 8rpx 20rpx;
+}
+
+.tab-btn {
+  font-size: 30rpx;
+  color: $hwadmin-muted;
+}
+
+.tab-btn--active {
+  color: $hwadmin-primary;
+  font-weight: 700;
+}
+
+.tab-divider {
+  color: $hwadmin-border;
+  font-size: 26rpx;
+}
+
+.form-box {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8rpx;
+}
+
+.diag-error {
+  color: $hwadmin-danger;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+</style>

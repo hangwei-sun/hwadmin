@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["@dcloudio/types", "vite/client", "node"]
+  },
+  "vueCompilerOptions": {
+    "extensions": [".vue", ".uvue"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.uvue", "vite.config.ts"]
+}

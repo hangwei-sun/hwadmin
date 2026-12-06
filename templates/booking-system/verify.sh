@@ -11,13 +11,13 @@ fi
 
 echo "=== [1/2] 验证 booking-system 模板安装计划与移动端动态时段选择 ==="
 (cd "${SERVER_DIR}" && php think hw:project apply-template booking-system --dry-run --json > /dev/null)
-if grep -q "slot_id: 1" "${SCRIPT_DIR}/mobile/pages/booking/index.vue"; then
+if grep -q "slot_id: 1" "${SCRIPT_DIR}/mobile/pages/booking/index.uvue"; then
     echo "✘ 移动端页面仍写死 slot_id: 1" >&2
     exit 1
 fi
-grep -q "/booking/slots" "${SCRIPT_DIR}/mobile/pages/booking/index.vue"
-grep -q "/booking/myOrders" "${SCRIPT_DIR}/mobile/pages/booking/index.vue"
-grep -q "/booking/cancel" "${SCRIPT_DIR}/mobile/pages/booking/index.vue"
+grep -q "/booking/slots" "${SCRIPT_DIR}/mobile/pages/booking/index.uvue"
+grep -q "/booking/myOrders" "${SCRIPT_DIR}/mobile/pages/booking/index.uvue"
+grep -q "/booking/cancel" "${SCRIPT_DIR}/mobile/pages/booking/index.uvue"
 echo "✔ 移动端动态时段选择、我的预约与取消预约接入核验通过"
 
 echo "=== [2/2] 验证预约服务状态机与非法参数拦截 ==="

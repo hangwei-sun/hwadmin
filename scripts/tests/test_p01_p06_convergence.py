@@ -116,10 +116,12 @@ class P01P06ConvergenceTest(unittest.TestCase):
             self.assertIn(marker, content, f"booking/order/index.vue 缺少无障碍或保护标记: {marker}")
 
     def test_booking_mobile_entry_and_page_contracts(self):
-        mobile_booking = REPO_ROOT / "templates/booking-system/mobile/pages/booking/index.vue"
+        mobile_booking = REPO_ROOT / "templates/booking-system/mobile/pages/booking/index.uvue"
         self.assertTrue(mobile_booking.is_file(), "缺少预约小程序页面模板")
         booking_txt = mobile_booking.read_text(encoding="utf-8")
         self.assertNotIn("slot_id: 1", booking_txt, "预约小程序页面不得写死 slot_id: 1")
+        self.assertNotIn("@wot-ui/ui", booking_txt, "预约小程序页面不得引用 @wot-ui/ui")
+        self.assertNotIn("definePage(", booking_txt, "预约小程序页面不得使用 definePage(")
         for token in (
             "/booking/services",
             "/booking/slots",
@@ -133,8 +135,8 @@ class P01P06ConvergenceTest(unittest.TestCase):
         ):
             self.assertIn(token, booking_txt, f"预约小程序页面缺少契约片段: {token}")
 
-        mobile_home = REPO_ROOT / "admin-ui/mobile/src/pages/index/index.vue"
-        self.assertTrue(mobile_home.is_file(), "缺少移动端首页 index.vue")
+        mobile_home = REPO_ROOT / "admin-ui/mobile/src/pages/index/index.uvue"
+        self.assertTrue(mobile_home.is_file(), "缺少移动端首页 index.uvue")
         self.assertIn(
             "/pages/booking/index",
             mobile_home.read_text(encoding="utf-8"),

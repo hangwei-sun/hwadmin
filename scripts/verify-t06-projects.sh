@@ -583,7 +583,7 @@ assert($crossBlocked403, '跨账号取消他人预约未被 403 拦截');
 // 4. 校验会员上传头像端点路由 & 真图上传控制器可用
 $userCtrlFile = file_get_contents($ws . '/server/app/api/controller/User.php');
 assert(str_contains($userCtrlFile, 'public function upload()') && str_contains($userCtrlFile, 'getimagesize'));
-$mobileBooking = file_get_contents($ws . '/admin-ui/mobile/src/pages/booking/index.vue');
+$mobileBooking = file_get_contents($ws . '/admin-ui/mobile/src/pages/booking/index.uvue');
 assert(str_contains($mobileBooking, 'uploadAvatar') && !str_contains($mobileBooking, 'slot_id: 1'));
 } catch (\Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

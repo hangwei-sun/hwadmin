@@ -2138,7 +2138,7 @@ TS;
     }
 
     /**
-     * 生成移动端 uni-app + Wot UI V2 页面（admin-ui/mobile/src/pages/<slug>/index.vue）
+     * 生成移动端 uni-app x 页面（admin-ui/mobile/src/pages/<slug>/index.uvue）
      */
     public function renderMobilePage(
         string $studlyName,
@@ -2149,10 +2149,10 @@ TS;
         array $submitFields,
         array $fieldDetails
     ): string {
-        $safeTitle = addcslashes($title, "'\\");
         $formDefaults = [];
         $formFieldsHtml = [];
         $requiredChecks = [];
+        $hasSwitchField = false;
 
         foreach ($submitFields as $f) {
             $detail = $fieldDetails[$f] ?? [];
@@ -2161,45 +2161,48 @@ TS;
             $len = (int) ($detail['length'] ?? 0);
             $maxLen = $len > 0 ? $len : 64;
 
-            if (str_contains($type, 'text')) {
+            if ($f === 'status' || str_contains($type, 'bool') || str_contains($type, 'tinyint(1)')) {
+                $hasSwitchField = true;
+                $formDefaults[] = "  {$f}: '1',";
+                $formFieldsHtml[] = <<<HTML
+      <view class="switch-row">
+        <text class="switch-label">{$label}</text>
+        <switch :checked="formData.{$f} === '1'" color="#087f70" @change="onSwitchChange('{$f}', \$event)" />
+      </view>
+HTML;
+            } elseif (str_contains($type, 'text')) {
                 $formDefaults[] = "  {$f}: '',";
                 $formFieldsHtml[] = <<<HTML
-      <wd-cell title="{$label}" vertical>
-        <wd-textarea
-          v-model="formData.{$f}"
-          placeholder="请输入{$label}"
-          :maxlength="500"
-          show-word-limit
-          clearable
-        />
-      </wd-cell>
+      <hw-field
+        v-model="formData.{$f}"
+        label="{$label}"
+        placeholder="请输入{$label}"
+        :maxlength="500"
+        clearable
+      />
 HTML;
             } elseif (str_contains($type, 'int') || str_contains($type, 'decimal') || str_contains($type, 'float') || str_contains($type, 'double')) {
                 $formDefaults[] = "  {$f}: '',";
                 $formFieldsHtml[] = <<<HTML
-      <wd-cell title="{$label}">
-        <wd-input
-          v-model="formData.{$f}"
-          compact
-          type="number"
-          placeholder="请输入{$label}"
-          :maxlength="20"
-          clearable
-        />
-      </wd-cell>
+      <hw-field
+        v-model="formData.{$f}"
+        label="{$label}"
+        type="number"
+        placeholder="请输入{$label}"
+        :maxlength="20"
+        clearable
+      />
 HTML;
             } else {
                 $formDefaults[] = "  {$f}: '',";
                 $formFieldsHtml[] = <<<HTML
-      <wd-cell title="{$label}">
-        <wd-input
-          v-model="formData.{$f}"
-          compact
-          placeholder="请输入{$label}"
-          :maxlength="{$maxLen}"
-          clearable
-        />
-      </wd-cell>
+      <hw-field
+        v-model="formData.{$f}"
+        label="{$label}"
+        placeholder="请输入{$label}"
+        :maxlength="{$maxLen}"
+        clearable
+      />
 HTML;
             }
 
@@ -2228,12 +2231,25 @@ HTML;
         $requiredChecksStr = implode("\n", $requiredChecks);
         $displayMetaStr = implode("\n", $displayMeta);
 
+        $switchScript = ($hasSubmit && $hasSwitchField) ? <<<TS
+
+function onSwitchChange(field: string, event: unknown) {
+  let checked = false
+  if (event && typeof event === 'object' && 'detail' in event) {
+    const detail = (event as { detail?: { value?: unknown } }).detail
+    checked = Boolean(detail?.value)
+  }
+  formData[field] = checked ? '1' : '0'
+}
+TS : '';
+
         $submitScript = $hasSubmit ? <<<TS
 
 const submitting = ref(false)
 const formData = reactive<Record<string, string>>({
 {$formDefaultsStr}
 })
+{$switchScript}
 
 function buildSubmitPayload() {
   const payload: Record<string, unknown> = {}
@@ -2254,8 +2270,8 @@ async function handleSubmit() {
       formData[k] = ''
     }
     await loadList()
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : '提交失败')
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, '提交失败'))
   } finally {
     submitting.value = false
   }
@@ -2264,26 +2280,31 @@ TS : '';
 
         $submitTemplate = $hasSubmit ? <<<HTML
 
-    <view class="card stack">
-      <view class="section-title" style="margin-bottom: 0;">在线提交</view>
+    <view class="card">
+      <text class="section-title">在线提交</text>
 {$formFieldsStr}
-      <wd-button block :loading="submitting" @click="handleSubmit">提交{$title}</wd-button>
+      <view class="submit-wrap">
+        <hw-button block :loading="submitting" text="提交{$title}" @click="handleSubmit" />
+      </view>
     </view>
 HTML : '';
 
         return <<<VUE
 <script setup lang="ts">
-definePage({ layout: 'default', style: { navigationBarTitleText: '{$safeTitle}' } })
 import { onMounted, reactive, ref } from 'vue'
-import { useToast } from '@wot-ui/ui'
+import { toast } from '@/utils/feedback'
 import { {$submitImport} } from '@/api/{$slug}'
 
-const toast = useToast()
 const loading = ref(false)
 const items = ref<{$studlyName}Item[]>([])
 const displayCols = [
 {$displayMetaStr}
 ] as const
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
 
 function formatTimestamp(ts?: unknown): string {
   const n = Number(ts || 0)
@@ -2303,8 +2324,8 @@ async function loadList() {
   try {
     const res = await get{$studlyName}List({ page: 1, limit: 20 })
     items.value = Array.isArray(res?.list) ? res.list : []
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : '加载失败')
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, '加载失败'))
   } finally {
     loading.value = false
   }
@@ -2316,22 +2337,24 @@ async function loadList() {
 /* @hw-custom-end: mobile-page-methods */
 
 onMounted(() => {
-  loadList()
+  void loadList()
 })
 </script>
 
 <template>
   <view class="page">
-    <view class="eyebrow">HWADMIN / MOBILE</view>
-    <view class="title">{$title}</view>
-    <view class="subtitle">由 php think hw:crud --with-mobile 生成的移动端业务骨架</view>
+    <text class="eyebrow">HWADMIN / MOBILE</text>
+    <text class="title">{$title}</text>
+    <text class="subtitle">由 php think hw:crud --with-mobile 生成的移动端业务骨架</text>
 {$submitTemplate}
-    <view class="card stack">
+    <view class="card">
       <view class="row">
-        <view class="section-title" style="margin-bottom: 0;">最新公开记录</view>
-        <wd-button plain size="small" :loading="loading" @click="loadList">刷新</wd-button>
+        <text class="section-title section-title-inline">最新公开记录</text>
+        <hw-button variant="plain" size="small" :loading="loading" text="刷新" @click="loadList" />
       </view>
-      <view v-if="items.length === 0 && !loading" class="hint">暂无公开记录</view>
+      <view v-if="items.length === 0 && !loading" class="empty-wrap">
+        <text class="hint">暂无公开记录</text>
+      </view>
       <view v-for="(item, idx) in items" :key="String(item.{$pk} ?? idx)" class="item-box">
         <view v-for="col in displayCols" :key="col.key" class="item-line">
           <text class="item-label">{{ col.label }}：</text>
@@ -2346,27 +2369,133 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.section-title-inline {
+  margin-bottom: 0;
+}
+
+.submit-wrap {
+  margin-top: 24rpx;
+}
+
+.empty-wrap {
+  margin-top: 16rpx;
+}
+
+.switch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 0;
+}
+
+.switch-label {
+  font-size: 28rpx;
+  color: #192b3e;
+}
+
 .item-box {
+  margin-top: 18rpx;
   padding: 20rpx 24rpx;
   border-radius: 16rpx;
-  background: #f6f8fa;
-  border: 1rpx solid #e4e9ed;
+  background-color: #f6f8fa;
+  border-width: 1rpx;
+  border-style: solid;
+  border-color: #e4e9ed;
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
 }
+
 .item-line {
-  font-size: 26rpx;
-  line-height: 1.6;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 8rpx;
 }
+
 .item-label {
+  font-size: 26rpx;
+  line-height: 40rpx;
   color: #687587;
 }
+
 .item-value {
+  flex: 1;
+  font-size: 26rpx;
+  line-height: 40rpx;
   color: #192b3e;
-  word-break: break-all;
 }
 </style>
 VUE;
+    }
+
+    /**
+     * 幂等向 uni-app x pages.json 注册页面路由，返回更新后的 JSON（已存在或格式无效返回 null）
+     */
+    public function buildMobilePagesJsonRegistration(string $existingJson, string $routePath, string $title = ''): ?string
+    {
+        $data = json_decode($existingJson, true);
+        if (!is_array($data)) {
+            return null;
+        }
+        $pages = is_array($data['pages'] ?? null) ? $data['pages'] : [];
+        foreach ($pages as $entry) {
+            if (is_array($entry) && ($entry['path'] ?? '') === $routePath) {
+                return null;
+            }
+        }
+        $pages[] = [
+            'path'  => $routePath,
+            'style' => [
+                'navigationBarTitleText' => $title !== '' ? $title : $routePath,
+            ],
+        ];
+        $data['pages'] = $pages;
+        return $this->encodeJsonPreservingFormat($data, $existingJson);
+    }
+
+    /**
+     * 幂等从 uni-app x pages.json 移除指定页面路由，返回更新后的 JSON（未变更或格式无效返回 null）
+     *
+     * @param string[] $routePaths
+     */
+    public function buildMobilePagesJsonUnregistration(string $existingJson, array $routePaths): ?string
+    {
+        $data = json_decode($existingJson, true);
+        if (!is_array($data) || !isset($data['pages']) || !is_array($data['pages']) || empty($routePaths)) {
+            return null;
+        }
+        $targetSet = array_flip(array_values(array_filter($routePaths, static fn ($v) => is_string($v) && $v !== '')));
+        $filtered = [];
+        $removed = false;
+        foreach ($data['pages'] as $entry) {
+            $path = is_array($entry) ? (string) ($entry['path'] ?? '') : '';
+            if ($path !== '' && isset($targetSet[$path])) {
+                $removed = true;
+                continue;
+            }
+            $filtered[] = $entry;
+        }
+        if (!$removed) {
+            return null;
+        }
+        $data['pages'] = $filtered;
+        return $this->encodeJsonPreservingFormat($data, $existingJson);
+    }
+
+    private function encodeJsonPreservingFormat(array $data, string $originalContent): string
+    {
+        $encoded = (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        if (preg_match('/\r?\n  "[^"]+":/', $originalContent)) {
+            $encoded = (string) preg_replace_callback(
+                '/^( +)/m',
+                static fn (array $m): string => str_repeat(' ', intdiv(strlen($m[1]), 2)),
+                $encoded
+            );
+        }
+        if (str_ends_with($originalContent, "\n")) {
+            $encoded .= "\n";
+        }
+        return $encoded;
     }
 }

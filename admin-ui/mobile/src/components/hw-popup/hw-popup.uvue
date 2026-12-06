@@ -1,0 +1,106 @@
+<script setup lang="ts">
+export interface HwPopupProps {
+  modelValue: boolean
+  title?: string
+  closeOnClickOverlay?: boolean
+}
+
+const props = withDefaults(defineProps<HwPopupProps>(), {
+  title: '',
+  closeOnClickOverlay: true,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  close: []
+}>()
+
+function closePopup() {
+  emit('update:modelValue', false)
+  emit('close')
+}
+
+function handleOverlayClick() {
+  if (!props.closeOnClickOverlay) return
+  closePopup()
+}
+</script>
+
+<template>
+  <view v-if="modelValue" class="hw-popup-root">
+    <view class="hw-popup-mask" @click="handleOverlayClick" />
+    <view class="hw-popup-sheet">
+      <view class="hw-popup-header">
+        <text class="hw-popup-title">{{ title }}</text>
+        <view class="hw-popup-close" @click="closePopup">
+          <text class="hw-popup-close-text">关闭</text>
+        </view>
+      </view>
+      <view class="hw-popup-body">
+        <slot />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.hw-popup-root {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 999;
+}
+
+.hw-popup-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+.hw-popup-sheet {
+  position: relative;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background-color: $hwadmin-surface;
+  border-top-left-radius: 28rpx;
+  border-top-right-radius: 28rpx;
+  padding: 36rpx 36rpx 56rpx;
+}
+
+.hw-popup-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.hw-popup-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $hwadmin-text;
+}
+
+.hw-popup-close {
+  padding: 8rpx 16rpx;
+}
+
+.hw-popup-close-text {
+  font-size: 26rpx;
+  color: $hwadmin-muted;
+}
+
+.hw-popup-body {
+  display: flex;
+  flex-direction: column;
+}
+</style>
