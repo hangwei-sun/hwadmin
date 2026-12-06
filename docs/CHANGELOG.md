@@ -1,3 +1,16 @@
+## [1.7.1] - 2026-12-06
+
+### 多端文档全面对齐 `uni-app x`（Vapor）与遗留描述清理
+- **清除全仓旧版 `uni-app` / `Wot UI V2` / `manifest.config.ts` 残留**：
+  - 更新 [README.md](../README.md) badge 为 `uni-app x` (`Vapor + HwUI`)，更新 [portal/index.html](../server/app/index/view/portal/index.html)、[.github/ISSUE_TEMPLATE/bug_report.yml](../.github/ISSUE_TEMPLATE/bug_report.yml)、[桌面端接入指南.md](桌面端接入指南.md) 与 [部署与运维指南.md](部署与运维指南.md)，全仓源码与文档清零旧版描述；
+  - 同步全仓框架版本号位点至 `1.7.1`（`admin-ui/mobile/src/manifest.json` 同步 `versionName: "1.7.1"`、`versionCode: "10701"`；`server/version.json` 保持 `release_date: "2026-12-06"`）。
+- **完善移动端开发与接入教程（[移动端接入指南.md](移动端接入指南.md)）**：
+  - 补充 `admin-ui/mobile/` 完整「目录结构一览」（含 `tsconfig.json` 与 `tsconfig.typecheck.json` 职责区分、`src/utils/feedback.ts` 等）；
+  - 补充「新增业务页面与路由注册实战」（手写 `.uvue` + `src/pages.json` + `php think hw:crud --with-mobile`）；
+  - 补充「新增自研 `hw-*` 组件与 UCSS 避坑清单」（`easycom` 与 `src/types/components.d.ts`、纯 Flex、全文本 `<text>`、禁用 `grid`/`block`/伪元素/`definePage`）与「CLI 与 HBuilderX 5.31+ Vapor 双轨构建及 H5/小程序发布说明」。
+- **版本号判定**：本次为 `uni-app x`（Vapor）多端文档完善与遗留描述清理，无数据库结构或接口契约变更，按语义化规范升 `patch`（`1.7.0` → `1.7.1`）。
+- **实测验证范围**：已实测残留扫描 0 命中、`admin-ui check && build:sync`（`vue-tsc` + `oxlint` 0 警告 + `test:core` 17 项 + `build`）、`mobile:check`（`vue-tsc` + `node:test` 8 项正反例 + `mp-weixin` & `h5` 双端构建）、WSL `php -l`、PHPUnit（109 tests / 1564 assertions）及 `test_p01_p06_convergence.py` / `test_v150_packages_and_docs.py`（14 项）全部通过。
+
 ## [1.7.0] - 2026-12-06
 
 ### 移动端全量切换最新 `uni-app x`（Vapor 蒸汽模式）全新架构

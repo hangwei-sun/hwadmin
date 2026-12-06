@@ -16,7 +16,7 @@ body:
     attributes:
       label: HwAdmin 版本号
       description: 可在 README.md 或 `server/config/hwadmin.php` 中查看
-      placeholder: 例如：v1.7.0
+      placeholder: 例如：v1.7.1
     validations:
       required: true
 
@@ -30,7 +30,7 @@ body:
         - Docker Compose (PostgreSQL 16)
         - WSL + SQLite 本地开发
         - 宝塔面板 / Nginx + PHP-FPM
-        - 移动端 (uni-app / 微信小程序)
+        - 移动端 (uni-app x / 微信小程序 / H5)
         - 桌面端 (Tauri 2 Windows)
     validations:
       required: true

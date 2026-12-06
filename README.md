@@ -12,7 +12,7 @@
     <a href="LICENSE.txt"><img src="https://img.shields.io/github/license/hangwei-sun/hwadmin?style=flat-square&color=blue" alt="Apache-2.0 License" /></a>
     <img src="https://img.shields.io/badge/ThinkPHP-8.1%20%7C%20PHP%208.2+-142C59?style=flat-square" alt="ThinkPHP 8.1" />
     <img src="https://img.shields.io/badge/Vue-3.5%20%7C%20Vite%20%7C%20TS-54C6AF?style=flat-square" alt="Vue 3" />
-    <img src="https://img.shields.io/badge/uni--app-Wot%20UI%20V2-07C160?style=flat-square" alt="uni-app" />
+    <img src="https://img.shields.io/badge/uni--app%20x-Vapor%20%2B%20HwUI-07C160?style=flat-square" alt="uni-app x" />
     <img src="https://img.shields.io/badge/Desktop-Tauri%202-FFC131?style=flat-square" alt="Tauri 2" />
   </p>
 </div>
@@ -23,17 +23,17 @@
 
 # HwAdmin
 
-**让你的 AI 智能体读懂，并快速创造应用。** 当前源码版本 **1.7.0**。
+**让你的 AI 智能体读懂，并快速创造应用。** 当前源码版本 **1.7.1**。
 
 把统一完整发行包解压到工作区或服务器，告诉智能体想做什么即可开发与上线。网站、管理后台、小程序的环境准备、业务开发和上线配置，由 Agent 处理。
 
 - 🌐 **官网与插件市场**：[https://hwadmin.cn](https://hwadmin.cn)（在线文档、官方插件生态与版本动态）
-- 📦 **发行包下载**：[GitHub Releases](https://github.com/hangwei-sun/hwadmin/releases)（下载 `hwadmin-v1.7.0.zip` 或最新 Tag 发行包与 `.sha256` 校验文件）
+- 📦 **发行包下载**：[GitHub Releases](https://github.com/hangwei-sun/hwadmin/releases)（下载 `hwadmin-v1.7.1.zip` 或最新 Tag 发行包与 `.sha256` 校验文件）
 - ⚡ **本地 10 秒体验**：解压发行包执行 `./hw start website`（或运行下方 `docker compose up -d`），按 [START_HERE.md](START_HERE.md) 立即开启可视预览
 
 ## 你只需要这样开始
 
-下载统一完整包 `hwadmin-v1.7.0.zip`，解压后把下面这句话发给你的 Agent：
+下载统一完整包 `hwadmin-v1.7.1.zip`，解压后把下面这句话发给你的 Agent：
 
 > 先阅读 START_HERE.md，帮我做一个【你的业务目标】。先做出可以预览的版本，页面和功能确认后，再帮我部署上线。
 
