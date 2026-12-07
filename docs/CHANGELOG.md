@@ -1,3 +1,13 @@
+## [1.7.2] - 2026-12-07
+
+### 前端安全依赖升级与移动端 Linux CI 兼容修复
+- **PC 前端生产依赖安全漏洞清零（[admin-ui/package.json](../admin-ui/package.json)、[pnpm-lock.yaml](../admin-ui/pnpm-lock.yaml)）**：
+  - 将 `dompurify` 由 `^3.4.17` 升级至 `^3.5.1`，将 `vue-i18n` 由 `^11.4.16` 升级至 `^11.4.26`（同步修复传递依赖 `@intlify/shared` 与 `@intlify/core-base`），彻底消除 GitHub Actions `pnpm audit --prod --audit-level high` 检出的 4 项高危安全漏洞；
+- **移动端 Linux 平台 `uni-app x` 构建兼容修复（[admin-ui/mobile/package.json](../admin-ui/mobile/package.json)）**：
+  - 为适配上游 `@dcloudio/uts-linux-x64-gnu` 包元信息将 `libc` 标为 `gnu` 的差异，新增 `pnpm.supportedArchitectures`（`os: ["current"]`、`cpu: ["current"]`、`libc: ["current", "gnu"]`），修复 Ubuntu CI 环境下 `Cannot find module '@dcloudio/uts-linux-x64-gnu'` 报错并保持跨平台最小安装体积；
+- **版本号判定**：本次为前端生产依赖安全补丁升级与 CI 构建兼容性修复，无数据库结构或业务接口契约变更，按语义化规范升 `patch`（`1.7.1` → `1.7.2`）。
+- **实测验证范围**：已实测 PC 前端 `pnpm audit --prod --audit-level high`（0 高危/阻断漏洞）、`pnpm check` & `build:sync`、移动端 `pnpm --dir mobile install --frozen-lockfile` & `mobile:check`、WSL `php -l` / PHPUnit、`scripts/tests` 回归及 GitHub Actions 10/10 全矩阵通过。
+
 ## [1.7.1] - 2026-12-06
 
 ### 多端文档全面对齐 `uni-app x`（Vapor）与遗留描述清理
