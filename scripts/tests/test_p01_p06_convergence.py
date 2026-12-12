@@ -137,10 +137,11 @@ class P01P06ConvergenceTest(unittest.TestCase):
 
         mobile_home = REPO_ROOT / "admin-ui/mobile/src/pages/index/index.uvue"
         self.assertTrue(mobile_home.is_file(), "缺少移动端首页 index.uvue")
-        self.assertIn(
-            "/pages/booking/index",
-            mobile_home.read_text(encoding="utf-8"),
-            "移动端首页缺少预约页面入口 /pages/booking/index",
+        mobile_home_txt = mobile_home.read_text(encoding="utf-8")
+        self.assertNotIn(
+            "booking-system",
+            mobile_home_txt,
+            "纯框架移动端默认首页不应硬编码 booking-system 模板入口",
         )
 
     def test_delivery_verification_script_syntax_and_markers(self):

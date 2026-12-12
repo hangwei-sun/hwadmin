@@ -1,3 +1,14 @@
+## [1.7.3] - 2026-12-12
+
+### 孤儿「预约订单管理」菜单自愈清理与 Agent 文档极简化
+- **新增孤儿预约菜单自愈迁移（[20261212000001_cleanup_orphan_booking_menu.php](../server/database/migrations/20261212000001_cleanup_orphan_booking_menu.php)）**：
+  - 仅在站点不存在真实预约控制器 `app/adminapi/controller/booking/Order.php` 时，幂等清理 `auth_rule` 中残留的 `booking` / `booking/order` 等 9 个孤儿菜单与按钮权限节点；已应用 `booking-system` 模板的业务站点不受影响。
+- **清理移动端默认首页硬编码预约入口（[index.uvue](../admin-ui/mobile/src/pages/index/index.uvue)）**：
+  - 移除纯框架移动端默认首页中硬编码的 `booking-system` 预约体验卡片与提示文案，保持纯框架首页干净；同步更新 [test_p01_p06_convergence.py](../scripts/tests/test_p01_p06_convergence.py) 契约断言。
+- **全面精简优化 Agent 与入门文档**：
+  - 重构精简 [START_HERE.md](../START_HERE.md)、[AGENTS.md](../AGENTS.md)、[CLAUDE.md](../CLAUDE.md)、[server/AGENTS.md](../server/AGENTS.md)、[admin-ui/AGENTS.md](../admin-ui/AGENTS.md) 与 [admin-ui/mobile/AGENTS.md](../admin-ui/mobile/AGENTS.md)，消除多处重复的 OTA 红绿灯大段复读，用大白话和清晰表格明确「安全区 / 禁改区 / 常用命令」与模板按需使用原则。
+- **版本号判定**：本次为孤儿菜单清理迁移、移动端首页清理与文档精简优化，无破坏性接口变更，按语义化规范升 `patch`（`1.7.2` → `1.7.3`）。
+
 ## [1.7.2] - 2026-12-07
 
 ### 前端安全依赖升级与移动端 Linux CI 兼容修复

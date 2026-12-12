@@ -8,15 +8,6 @@ const member = useMemberStore()
 const checking = ref(false)
 const connection = ref('尚未检测')
 
-function openBooking() {
-  uni.navigateTo({
-    url: '/pages/booking/index',
-    fail: () => {
-      toast.warning('请先应用 booking-system 模板以启用在线预约页')
-    },
-  })
-}
-
 function openMemberOrLogin() {
   if (member.token) {
     uni.switchTab({ url: '/pages/me/index' })
@@ -56,19 +47,15 @@ async function checkConnection() {
 
     <view class="card">
       <view class="row">
-        <text class="section-title card-heading">核心业务体验 · 在线预约</text>
-        <hw-tag text="业务起点" type="primary" variant="plain" />
+        <text class="section-title card-heading">会员中心</text>
+        <hw-tag :text="member.token ? '已登录' : '未登录'" :type="member.token ? 'success' : 'primary'" variant="plain" />
       </view>
       <text class="hint stack-item">
-        串联服务选品、动态时段配额、在线预约与会员订单取消；微信开发者工具预览请打开构建产物目录 admin-ui/mobile/dist/dev/mp-weixin（生产构建为 dist/build/mp-weixin）。
+        已接通会员注册、登录与个人资料体系，可直接在此基础上扩展你的业务页面。
       </text>
       <view class="stack-item">
-        <hw-button text="立即进入在线预约" block @click="openBooking" />
-      </view>
-      <view class="stack-item">
         <hw-button
-          :text="member.token ? '会员中心 / 已登录' : '会员中心 / 登录'"
-          variant="plain"
+          :text="member.token ? '进入会员中心' : '会员登录 / 注册'"
           block
           @click="openMemberOrLogin"
         />
