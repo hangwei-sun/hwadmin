@@ -23,7 +23,28 @@
     <noscript>HwAdmin 需要启用 JavaScript 才能使用。</noscript>
     <div id="app">
       <div class="hw-loading-splash" role="status" aria-label="HwAdmin 正在加载">
-        <img class="hw-loading-img" src="./brand/loading-screen.webp" alt="HwAdmin 正在加载，请稍候..." />
+        <div class="hw-splash-stage">
+          <img class="hw-splash-layer hw-splash-scene" src="./brand/loading-scene.webp" alt="" aria-hidden="true" />
+          <img class="hw-splash-layer hw-splash-mid" src="./brand/loading-mid.webp" alt="" aria-hidden="true" />
+          <div class="hw-splash-center">
+            <div class="hw-splash-logo" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+                <path d="M18 46.5 30.5 39a3 3 0 0 1 3 0L46 46.5V56.8L32 48.6 18 56.8Z" fill="#54C6AF" />
+                <path
+                  d="M5 14.5a3 3 0 0 1 1.4-2.5L17.6 4.7A2.2 2.2 0 0 1 21 6.5v19.2l22-11.4V14a3 3 0 0 1 1.4-2.5L55.6 4.2A2.2 2.2 0 0 1 59 6v44a3 3 0 0 1-1.5 2.6L46.4 59a2.2 2.2 0 0 1-3.4-1.9V26.7l-22 11.4V56a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"
+                  fill="#3D73F1"
+                />
+              </svg>
+            </div>
+            <div class="hw-splash-brand">HwAdmin</div>
+            <div class="hw-splash-tagline">让你的 AI 智能体读懂并快速创造应用</div>
+            <div class="hw-splash-progress" aria-hidden="true">
+              <span class="hw-splash-progress-bar"></span>
+            </div>
+            <div class="hw-splash-hint">正在初始化工作台...</div>
+          </div>
+          <img class="hw-splash-layer hw-splash-near" src="./brand/loading-near.webp" alt="" aria-hidden="true" />
+        </div>
       </div>
     </div>
     <script src="./hwadmin.config.js"></script>

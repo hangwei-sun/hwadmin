@@ -4,7 +4,7 @@
 
 ## 一、版本与目录
 
-- **版本分离**：框架基座版本为 `1.7.3`（仅维护框架时改）；日常业务开发只改 `server/config/hwadmin.php` 里的 `app_version` 或 `hw.project.json`，**别改框架版本和 `server/core/`**。
+- **版本分离**：框架基座版本为 `1.7.4`（仅维护框架时改）；日常业务开发只改 `server/config/hwadmin.php` 里的 `app_version` 或 `hw.project.json`，**别改框架版本和 `server/core/`**。
 - **目录分工**：
   - `app/adminapi/`：后台接口（继承 `core\base\AdminController`）
   - `app/api/`：前台/小程序接口（继承 `core\base\ApiController`）

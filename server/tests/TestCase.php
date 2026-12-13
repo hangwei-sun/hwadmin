@@ -50,20 +50,17 @@ abstract class TestCase extends BaseTestCase
         restore_error_handler();
         restore_exception_handler();
 
-        try {
-            Db::connect()->close();
-        } catch (\Throwable) {
-        }
-
         $dbConfig = $app->config->get('database');
         $dbConfig['default'] = 'sqlite';
         $dbConfig['connections']['sqlite']['database'] = HWADMIN_TEST_DB;
         $dbConfig['connections']['sqlite']['prefix'] = 'hw_';
         $app->config->set($dbConfig, 'database');
         Db::setConfig($app->config);
-        try {
-            Db::connect()->close();
-        } catch (\Throwable) {
+        Db::connect('sqlite', true);
+        $activeDb = str_replace('\\', '/', (string) Db::connect('sqlite')->getConfig('database'));
+        $expectedDb = str_replace('\\', '/', HWADMIN_TEST_DB);
+        if ($activeDb !== $expectedDb) {
+            throw new \RuntimeException("PHPUnit SQLite isolation failed: active={$activeDb}, expected={$expectedDb}");
         }
         $app->make(\core\plugin\PluginManager::class)->clearCache();
 
@@ -160,6 +157,7 @@ abstract class TestCase extends BaseTestCase
         if ($this->app !== null) {
             \think\Container::setInstance($this->app);
             Db::setConfig($this->app->config);
+            Db::connect('sqlite', true);
         }
 
         return is_array($decoded)

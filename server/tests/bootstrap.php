@@ -47,20 +47,17 @@ register_shutdown_function(static function () use ($lockFile, $hadLockBefore): v
     restore_error_handler();
     restore_exception_handler();
 
-    try {
-        Db::connect()->close();
-    } catch (\Throwable) {
-    }
-
     $dbConfig = $bootApp->config->get('database');
     $dbConfig['default'] = 'sqlite';
     $dbConfig['connections']['sqlite']['database'] = HWADMIN_TEST_DB;
     $dbConfig['connections']['sqlite']['prefix'] = 'hw_';
     $bootApp->config->set($dbConfig, 'database');
     Db::setConfig($bootApp->config);
-    try {
-        Db::connect()->close();
-    } catch (\Throwable) {
+    Db::connect('sqlite', true);
+    $activeDb = str_replace('\\', '/', (string) Db::connect('sqlite')->getConfig('database'));
+    $expectedDb = str_replace('\\', '/', HWADMIN_TEST_DB);
+    if ($activeDb !== $expectedDb) {
+        throw new \RuntimeException("PHPUnit SQLite isolation failed: active={$activeDb}, expected={$expectedDb}");
     }
 
     $bootApp->env->set([

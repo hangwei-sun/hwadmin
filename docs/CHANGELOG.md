@@ -1,3 +1,14 @@
+## [1.7.4] - 2026-12-13
+
+### 孤儿「留言管理」菜单清理与 2.5D 视差加载启动屏重制
+- **永久清除孤儿「留言管理」(`v150_guestbook_custom`) 菜单并根治 PHPUnit 测试库污染**：
+  - 新增幂等清理迁移（[20261213000001_cleanup_orphan_v150_guestbook_menu.php](../server/database/migrations/20261213000001_cleanup_orphan_v150_guestbook_menu.php)），仅移除 `v150_guestbook_custom` 与 `v150_guestbook_custom/index`，不误删业务侧正常创建的 `guestbook` 菜单；
+  - 修复 [bootstrap.php](../server/tests/bootstrap.php) 与 [TestCase.php](../server/tests/TestCase.php) 在 `Db::setConfig()` 之前提前缓存真实数据库连接的问题（改为 `Db::connect('sqlite', true)` 强制重绑并校验测试库路径），同时在 [V150DeliveryOptimizationTest.php](../server/tests/Unit/V150DeliveryOptimizationTest.php) 补齐 `finally` 清理与回归单测。
+- **重制 2.5D 三层视差加载启动屏（总资产 37.66 KB）**：
+  - 移除旧版内嵌假进度条的 `loading-screen.webp` 与 [loading.css](../admin-ui/public/static/css/loading.css) 中冗余的第二根外部进度条；
+  - 新增 `loading-scene.webp`（`7.04 KB`）、`loading-mid.webp`（`21.31 KB`）与 `loading-near.webp`（`9.31 KB`）三层 WebP 视差资产，重构 [index.html](../admin-ui/index.html) 与 [loading.css](../admin-ui/public/static/css/loading.css) 为内联 SVG Logo、高对比度响应式排版与单一平滑动态胶囊进度条（支持 `prefers-reduced-motion`）。
+- **版本号判定**：本次为孤儿菜单清理迁移、测试隔离修复与启动屏视觉重制，无破坏性接口变更，按语义化规范升 `patch`（`1.7.3` → `1.7.4`）。
+
 ## [1.7.3] - 2026-12-12
 
 ### 孤儿「预约订单管理」菜单自愈清理与 Agent 文档极简化

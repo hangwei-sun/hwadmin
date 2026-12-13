@@ -31,14 +31,79 @@ final class V150DeliveryOptimizationTest extends TestCase
             ],
         ];
 
-        MenuSync::ensureNode($customMenu, 0, '');
-        (new Installer($this->app))->seed();
+        try {
+            MenuSync::ensureNode($customMenu, 0, '');
+            (new Installer($this->app))->seed();
 
-        $parent = Db::name('auth_rule')->where('name', 'v150_guestbook_custom')->find();
-        $child = Db::name('auth_rule')->where('name', 'v150_guestbook_custom/index')->find();
+            $parent = Db::name('auth_rule')->where('name', 'v150_guestbook_custom')->find();
+            $child = Db::name('auth_rule')->where('name', 'v150_guestbook_custom/index')->find();
 
-        $this->assertNotEmpty($parent, 'Installer::seed() 不应删除迁移已注册的业务菜单');
-        $this->assertNotEmpty($child, 'Installer::seed() 不应删除迁移已注册的业务按钮权限');
+            $this->assertNotEmpty($parent, 'Installer::seed() 不应删除迁移已注册的业务菜单');
+            $this->assertNotEmpty($child, 'Installer::seed() 不应删除迁移已注册的业务按钮权限');
+        } finally {
+            MenuSync::removeNodes(['v150_guestbook_custom/index', 'v150_guestbook_custom']);
+        }
+    }
+
+    public function testCleanupOrphanV150GuestbookMenuMigrationRemovesOnlyTestFixture(): void
+    {
+        $migFile = dirname(__DIR__, 2) . '/database/migrations/20261213000001_cleanup_orphan_v150_guestbook_menu.php';
+        $this->assertFileExists($migFile);
+        require_once $migFile;
+
+        $fixture = [
+            'type'     => 'menu',
+            'name'     => 'v150_guestbook_custom',
+            'title'    => '留言管理',
+            'path'     => 'guestbook',
+            'component'=> '@/views/guestbook/index.vue',
+            'icon'     => 'chat-1-line',
+            'weight'   => 99,
+            'children' => [
+                ['type' => 'button', 'name' => 'v150_guestbook_custom/index', 'title' => '查看'],
+            ],
+        ];
+        $realUserMenu = [
+            'type'     => 'menu',
+            'name'     => 'guestbook',
+            'title'    => '真实留言板',
+            'path'     => 'guestbook-real',
+            'component'=> '@/views/guestbook/index.vue',
+            'icon'     => 'chat-1-line',
+            'weight'   => 98,
+            'children' => [],
+        ];
+
+        try {
+            MenuSync::ensureNode($fixture, 0, '');
+            MenuSync::ensureNode($realUserMenu, 0, '');
+
+            $this->assertNotEmpty(Db::name('auth_rule')->where('name', 'v150_guestbook_custom')->find());
+            $this->assertNotEmpty(Db::name('auth_rule')->where('name', 'guestbook')->find());
+
+            $pdo = Db::connect('sqlite')->getPdo();
+            $sqliteAdapter = new \Phinx\Db\Adapter\SQLiteAdapter([
+                'name'         => HWADMIN_TEST_DB,
+                'table_prefix' => 'hw_',
+                'connection'   => $pdo,
+            ]);
+            $adapter = new \Phinx\Db\Adapter\TablePrefixAdapter($sqliteAdapter);
+            $migration = new \CleanupOrphanV150GuestbookMenu('testing', 20261213000001);
+            $migration->setAdapter($adapter);
+            $migration->up();
+
+            $this->assertEmpty(
+                Db::name('auth_rule')->where('name', 'like', 'v150_guestbook_custom%')->select()->toArray(),
+                'v150_guestbook_custom 及其子节点应被清理'
+            );
+            $this->assertNotEmpty(
+                Db::name('auth_rule')->where('name', 'guestbook')->find(),
+                '正常 guestbook 菜单不得被误删'
+            );
+        } finally {
+            MenuSync::removeNodes(['v150_guestbook_custom/index', 'v150_guestbook_custom']);
+            MenuSync::removeNodes(['guestbook']);
+        }
     }
 
     public function testAppExpressEnabledAndSqliteDefaultUnifiedInConfig(): void
