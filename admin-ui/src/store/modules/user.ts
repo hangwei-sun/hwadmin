@@ -141,6 +141,10 @@ export const useUserStore = defineStore('user', {
         if (data.site.default_avatar !== undefined) settingsStore.updateDefaultAvatar(data.site.default_avatar)
         if (data.site.site_copyright) settingsStore.updateCopyright(data.site.site_copyright)
         if (data.site.beian !== undefined) settingsStore.updateBeian(data.site.beian)
+        if (data.site.home_plugin !== undefined) settingsStore.updateHomePlugin(data.site.home_plugin)
+        if (data.site.admin_home_mode !== undefined) settingsStore.updateAdminHomeMode(data.site.admin_home_mode)
+        if (data.site.admin_home_url !== undefined) settingsStore.updateAdminHomeUrl(data.site.admin_home_url)
+        if (data.site.micro_view_toolbar !== undefined) settingsStore.updateMicroViewToolbar(data.site.micro_view_toolbar)
       }
       const isSuperFlag = Boolean(data?.is_super || data?.admin?.is_super)
       if (Array.isArray(data?.permissions)) {

@@ -122,6 +122,23 @@ function applyFavicon(value: string) {
 const initialFavicon = localStorage.getItem('site_favicon') || defaultFavicon
 applyFavicon(initialFavicon)
 
+const parseBoolFlag = (val: unknown): boolean => {
+  if (typeof val === 'boolean') return val
+  if (typeof val === 'number') return val === 1
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase()
+    return normalized === '1' || normalized === 'true'
+  }
+  return false
+}
+
+interface ExtendedSettingsState extends SettingsModuleType {
+  homePlugin: string
+  adminHomeMode: string
+  adminHomeUrl: string
+  microViewToolbar: boolean
+}
+
 // 兼容 store 外部调用
 function setGlassModeClass(val: boolean) {
   const body = document.body
@@ -138,7 +155,7 @@ function setGlassModeClass(val: boolean) {
 export { setGlassModeClass }
 
 export const useSettingsStore = defineStore('settings', {
-  state: (): SettingsModuleType => ({
+  state: (): ExtendedSettingsState => ({
     collapse,
     device: 'desktop',
     language: getLocalStorage('language').language || i18n,
@@ -154,6 +171,10 @@ export const useSettingsStore = defineStore('settings', {
     favicon: initialFavicon,
     loginImage: localStorage.getItem('site_login_image') || defaultBrandImages.login_image,
     defaultAvatar: normalizeAvatar(localStorage.getItem('site_default_avatar') || '') || defaultAvatar,
+    homePlugin: localStorage.getItem('site_home_plugin') || '',
+    adminHomeMode: localStorage.getItem('site_admin_home_mode') || 'default',
+    adminHomeUrl: localStorage.getItem('site_admin_home_url') || '',
+    microViewToolbar: parseBoolFlag(localStorage.getItem('site_micro_view_toolbar')),
   }),
   getters: {
     getCollapse: (state) => state.collapse,
@@ -171,6 +192,10 @@ export const useSettingsStore = defineStore('settings', {
     getFavicon: (state) => state.favicon,
     getLoginImage: (state) => state.loginImage,
     getDefaultAvatar: (state) => state.defaultAvatar,
+    getHomePlugin: (state) => state.homePlugin,
+    getAdminHomeMode: (state) => state.adminHomeMode,
+    getAdminHomeUrl: (state) => state.adminHomeUrl,
+    getMicroViewToolbar: (state) => state.microViewToolbar,
   },
   actions: {
     updateState(obj: any) {
@@ -325,6 +350,22 @@ export const useSettingsStore = defineStore('settings', {
     updateDefaultAvatar(val: string) {
       this.defaultAvatar = normalizeAvatar(val) || defaultAvatar
       localStorage.setItem('site_default_avatar', this.defaultAvatar)
+    },
+    updateHomePlugin(val: string) {
+      this.homePlugin = typeof val === 'string' ? val.trim() : ''
+      localStorage.setItem('site_home_plugin', this.homePlugin)
+    },
+    updateAdminHomeMode(val: string) {
+      this.adminHomeMode = val === 'custom_plugin' ? 'custom_plugin' : 'default'
+      localStorage.setItem('site_admin_home_mode', this.adminHomeMode)
+    },
+    updateAdminHomeUrl(val: string) {
+      this.adminHomeUrl = typeof val === 'string' ? val.trim() : ''
+      localStorage.setItem('site_admin_home_url', this.adminHomeUrl)
+    },
+    updateMicroViewToolbar(val: unknown) {
+      this.microViewToolbar = parseBoolFlag(val)
+      localStorage.setItem('site_micro_view_toolbar', this.microViewToolbar ? '1' : '0')
     },
     updateScrollTop(scrollTop: number, routeName: any) {
       if (!routeName) return

@@ -312,6 +312,41 @@ class Attachment extends AdminController
         $file->move($targetDir, $saveName);
         $savedFilePath = $targetDir . DIRECTORY_SEPARATOR . $saveName;
 
+        $compressed = false;
+        $originalSize = $size;
+        if (in_array($ext, self::IMAGE_EXTS, true)) {
+            $reqCompress = strtolower(trim((string) $this->request->param('compress', '')));
+            $reqDisabled = in_array($reqCompress, ['0', 'false'], true);
+            $cfgEnabled = (string) ConfigService::get('upload_image_compress', '1') !== '0';
+            if (!$reqDisabled && $cfgEnabled) {
+                $cfgMaxEdge = (int) ConfigService::get('upload_image_max_edge', 1600);
+                if ($cfgMaxEdge < 64) {
+                    $cfgMaxEdge = 1600;
+                }
+                $reqMaxEdge = $this->request->param('max_edge');
+                $maxEdge = ($reqMaxEdge !== null && $reqMaxEdge !== '' && is_numeric($reqMaxEdge))
+                    ? (int) $reqMaxEdge
+                    : $cfgMaxEdge;
+                $maxEdge = max(64, min(4096, $maxEdge));
+
+                $cfgQuality = (int) ConfigService::get('upload_image_quality', 82);
+                if ($cfgQuality < 1) {
+                    $cfgQuality = 82;
+                }
+                $quality = max(45, min(95, $cfgQuality));
+
+                $compressRes = \core\support\ImageCompressor::compressFile($savedFilePath, $maxEdge, $quality);
+                if (!empty($compressRes['compressed'])) {
+                    $compressed = true;
+                    $originalSize = (int) ($compressRes['original_size'] ?? $size);
+                    $size = (int) ($compressRes['final_size'] ?? $size);
+                    $imgWidth = (int) ($compressRes['width'] ?? $imgWidth);
+                    $imgHeight = (int) ($compressRes['height'] ?? $imgHeight);
+                    $sha1 = (string) (@sha1_file($savedFilePath) ?: $sha1);
+                }
+            }
+        }
+
         $url = $relDir . '/' . $saveName;
 
         if ($isCloudStorage) {
@@ -347,6 +382,8 @@ class Attachment extends AdminController
         $id = (int) Db::name('attachment')->insertGetId($record);
         $record['id'] = $id;
         $record['fast_upload'] = false;
+        $record['compressed'] = $compressed;
+        $record['original_size'] = $originalSize;
         $record['filename'] = $safeOrigName;
         $record['filesize'] = $size;
         $record['mimetype'] = $realMime;

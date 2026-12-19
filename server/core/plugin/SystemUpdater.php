@@ -25,7 +25,7 @@ use RecursiveIteratorIterator;
  */
 class SystemUpdater
 {
-    public const CURRENT_VERSION = '1.7.4';
+    public const CURRENT_VERSION = '1.8.0';
     public const CHANNEL_STABLE = 'stable';
     public const CHANNEL_BETA = 'beta';
     public const VALID_CHANNELS = [self::CHANNEL_STABLE, self::CHANNEL_BETA];
@@ -132,6 +132,7 @@ class SystemUpdater
         'config/hwadmin.php',
         'app/adminapi/controller/Index.php',
         'app/adminapi/controller/Dashboard.php',
+        'app/adminapi/route/app.php',
         'app/common/model/Admin.php',
         'app/common/model/AdminLog.php',
         'app/common/model/Attachment.php',
@@ -532,12 +533,12 @@ class SystemUpdater
             // 离线回退目录
             $marketCatalogList = [
                 'cms' => [
-                    'latest_version' => '2.1.5',
+                    'latest_version' => '2.1.6',
                     'changelog'      => "1. 增加文章多标签与富文本图片拖拽直传\n2. 优化栏目无限极树形性能",
                     'download_url'   => '',
                 ],
                 'crud' => [
-                    'latest_version' => '1.0.2',
+                    'latest_version' => '1.0.3',
                     'changelog'      => '可视化全栈 CRUD 代码生成器，支持一键建表与逆向工程',
                     'download_url'   => '',
                 ],

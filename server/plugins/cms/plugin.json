@@ -1,7 +1,7 @@
 {
   "name": "cms",
   "title": "内容管理",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "description": "HwAdmin 官方企业级内容管理与多套标准门户系统，内置个人博客、企业品牌官网、购物产品展示三套通用响应式模板与询价互动",
   "author": "HwAdmin Team",
   "require": {

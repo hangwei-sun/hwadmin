@@ -264,7 +264,10 @@ class DoctorService
             );
         }
 
-        // 9. 开发态专属：Node / pnpm 工具链检测
+        // 9. 插件 RBAC 路由与控制器命名规范校验
+        $checks[] = $this->checkPluginRouteRbac($root);
+
+        // 10. 开发态专属：Node / pnpm 工具链检测
         if ($mode === 'dev') {
             $hasNode = $this->commandExists('node');
             $hasPnpm = $this->commandExists('pnpm');
@@ -508,6 +511,131 @@ class DoctorService
         } catch (Throwable) {
         }
         return $latest;
+    }
+
+    /**
+     * 校验 plugins 下各插件 plugin.json 中 menus 树 button 节点 plugin/{plugin}/{ctrl}/{action}
+     * 要求 {ctrl} 为规范小写 snake_case 且在对应 controller/admin/ 下存在 PHP 文件
+     *
+     * @return array{id: string, name: string, status: string, required: bool, message: string, hint: string}
+     */
+    private function checkPluginRouteRbac(string $root): array
+    {
+        $ds = DIRECTORY_SEPARATOR;
+        $manifests = glob($root . $ds . 'plugins' . $ds . '*' . $ds . 'plugin.json') ?: [];
+        $checkedCount = 0;
+        $issues = [];
+
+        foreach ($manifests as $manifestFile) {
+            $raw = @file_get_contents($manifestFile);
+            if (!is_string($raw) || $raw === '') {
+                continue;
+            }
+            $manifest = json_decode($raw, true);
+            if (!is_array($manifest) || empty($manifest['menus']) || !is_array($manifest['menus'])) {
+                continue;
+            }
+
+            $pluginDir = dirname($manifestFile);
+            $pluginName = (string) ($manifest['name'] ?? basename($pluginDir));
+            $adminCtrlDir = $pluginDir . $ds . 'controller' . $ds . 'admin';
+
+            $buttons = [];
+            $this->collectPluginMenuButtons($manifest['menus'], $buttons);
+
+            foreach ($buttons as $nodeName) {
+                if (!preg_match('#^plugin/([^/]+)/([^/]+)/([^/]+)$#', $nodeName, $m)) {
+                    continue;
+                }
+                $checkedCount++;
+                $nodePlugin = $m[1];
+                $ctrl = $m[2];
+                $action = $m[3];
+
+                $segments = explode('.', $ctrl);
+                $last = (string) array_pop($segments);
+                $subDir = $adminCtrlDir . ($segments ? $ds . implode($ds, array_map('strtolower', $segments)) : '');
+                $studly = str_replace(' ', '', ucwords(str_replace('_', ' ', $last)));
+                $exactFile = $subDir . $ds . $studly . '.php';
+                $isSnakeCase = (bool) preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/', $ctrl);
+
+                $hasExact = is_file($exactFile);
+                $matchedRealName = null;
+                if (!$hasExact && is_dir($subDir)) {
+                    $targetStudly = strtolower($studly);
+                    $targetCompact = strtolower(str_replace('_', '', $last));
+                    foreach (glob($subDir . $ds . '*.php') ?: [] as $file) {
+                        $short = basename($file, '.php');
+                        $lowerShort = strtolower($short);
+                        if ($lowerShort === $targetStudly || $lowerShort === $targetCompact) {
+                            $matchedRealName = $short;
+                            break;
+                        }
+                    }
+                }
+
+                if ($hasExact && $isSnakeCase) {
+                    continue;
+                }
+
+                $targetShort = $matchedRealName ?? ($hasExact ? $studly : null);
+                if ($targetShort !== null) {
+                    $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $targetShort));
+                    $suggestedCtrl = ($segments ? implode('.', array_map('strtolower', $segments)) . '.' : '') . $snake;
+                    if (!$hasExact) {
+                        $issues[] = "[{$pluginName}] {$nodeName} 控制器 [{$ctrl}] 指向 {$targetShort}.php，建议改为 plugin/{$nodePlugin}/{$suggestedCtrl}/{$action}";
+                    } else {
+                        $issues[] = "[{$pluginName}] {$nodeName} 控制器 [{$ctrl}] 非小写 snake_case，建议改为 plugin/{$nodePlugin}/{$suggestedCtrl}/{$action}";
+                    }
+                } else {
+                    $relPath = ($segments ? implode('/', array_map('strtolower', $segments)) . '/' : '') . $studly . '.php';
+                    $issues[] = "[{$pluginName}] {$nodeName} 缺少对应控制器文件 controller/admin/{$relPath}";
+                }
+            }
+        }
+
+        if (empty($issues)) {
+            return $this->item(
+                'plugin_route_rbac',
+                '插件 RBAC 路由规范',
+                'pass',
+                false,
+                "已检查 {$checkedCount} 个插件按钮权限节点，命名与控制器文件映射正常",
+                ''
+            );
+        }
+
+        $preview = implode('；', array_slice($issues, 0, 5));
+        return $this->item(
+            'plugin_route_rbac',
+            '插件 RBAC 路由规范',
+            'warn',
+            false,
+            '发现 ' . count($issues) . ' 处非规范或缺失控制器映射: ' . implode('；', array_slice($issues, 0, 3)),
+            $preview
+        );
+    }
+
+    /**
+     * @param array<int, mixed> $nodes
+     * @param string[]          $out
+     */
+    private function collectPluginMenuButtons(array $nodes, array &$out): void
+    {
+        foreach ($nodes as $node) {
+            if (!is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? '') === 'button' && isset($node['name'])) {
+                $name = trim((string) $node['name']);
+                if ($name !== '') {
+                    $out[] = $name;
+                }
+            }
+            if (!empty($node['children']) && is_array($node['children'])) {
+                $this->collectPluginMenuButtons($node['children'], $out);
+            }
+        }
     }
 
     private function commandExists(string $cmd): bool

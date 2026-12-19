@@ -2,8 +2,8 @@
   "name": "HwAdmin Mobile",
   "appid": "",
   "description": "HwAdmin 通用移动端",
-  "versionName": "1.7.4",
-  "versionCode": "10704",
+  "versionName": "1.8.0",
+  "versionCode": "10800",
   "transformPx": false,
   "vueVersion": "3",
   "uni-app-x": {

@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace core\plugin;
 
+use core\support\SchemaHelper;
 use think\App;
+use think\facade\Cache;
+use Throwable;
 
 /**
  * 插件主类基类。每个插件在 plugins/{name}/Plugin.php 中定义：
@@ -76,5 +79,61 @@ abstract class Plugin
     {
         $config = $this->app->make(PluginManager::class)->getConfig($this->info->name);
         return $key === null ? $config : ($config[$key] ?? $default);
+    }
+
+    protected function hasTable(string $table): bool
+    {
+        return SchemaHelper::hasTable($table);
+    }
+
+    protected function hasColumn(string $table, string $column): bool
+    {
+        return SchemaHelper::hasColumn($table, $column);
+    }
+
+    protected function ensureColumn(string $table, string $column, string $definition): bool
+    {
+        return SchemaHelper::ensureColumn($table, $column, $definition);
+    }
+
+    protected function hasIndex(string $table, string $indexName): bool
+    {
+        return SchemaHelper::hasIndex($table, $indexName);
+    }
+
+    protected function ensureIndex(string $table, string $indexName, array $columns, array $mysqlPrefixLens = []): bool
+    {
+        return SchemaHelper::ensureIndex($table, $indexName, $columns, $mysqlPrefixLens);
+    }
+
+    /**
+     * 按版本号缓存哨兵自动同步插件静态资源（plugins/{name}/public -> public/plugins/{name}）
+     * 异常仅记日志，绝不阻断正常请求。
+     */
+    protected function syncPublicIfNeeded(): bool
+    {
+        $name = $this->info->name;
+        $src = plugin_path($name) . 'public';
+        if (!is_dir($src)) {
+            return false;
+        }
+
+        $cacheKey = 'hw:plugin:public_sync:' . $name;
+        $target = AssetPublisher::target($name);
+        try {
+            $cachedVersion = Cache::get($cacheKey);
+            if ($cachedVersion === $this->info->version && is_dir($target)) {
+                return false;
+            }
+            AssetPublisher::publish($name);
+            Cache::set($cacheKey, $this->info->version, 86400);
+            return true;
+        } catch (Throwable $e) {
+            try {
+                $this->app->log->warning("[plugin:{$name}] syncPublicIfNeeded failed: " . $e->getMessage());
+            } catch (Throwable) {
+            }
+            return false;
+        }
     }
 }

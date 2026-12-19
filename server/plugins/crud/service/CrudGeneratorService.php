@@ -276,9 +276,18 @@ class CrudGeneratorService
                         $tableName = $prefix . $tableName;
                     }
                 } else {
-                    $check = Db::query("SHOW TABLES LIKE ?", [$prefix . $tableName]);
-                    if (!empty($check)) {
-                        $tableName = $prefix . $tableName;
+                    $target = $prefix . $tableName;
+                    $rows = Db::query('SHOW TABLES');
+                    $found = false;
+                    foreach ($rows as $row) {
+                        $name = is_array($row) ? (string) reset($row) : (string) $row;
+                        if ($name === $target) {
+                            $found = true;
+                            break;
+                        }
+                    }
+                    if ($found) {
+                        $tableName = $target;
                     }
                 }
             } catch (Throwable) {
@@ -1936,8 +1945,14 @@ VUE;
                 $res = Db::query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name='{$tableName}'");
                 return !empty($res);
             } else {
-                $res = Db::query("SHOW TABLES LIKE '{$tableName}'");
-                return !empty($res);
+                $rows = Db::query('SHOW TABLES');
+                foreach ($rows as $row) {
+                    $name = is_array($row) ? (string) reset($row) : (string) $row;
+                    if ($name === $tableName) {
+                        return true;
+                    }
+                }
+                return false;
             }
         } catch (Throwable) {
             return false;

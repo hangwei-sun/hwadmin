@@ -1,9 +1,9 @@
 <template>
-  <div class="plugin-runner-container" :class="{ 'is-fullscreen': isFullscreen }">
+  <div class="plugin-runner-container" :class="{ 'is-fullscreen': isFullscreen, 'is-frameless': hasMicroView && !showMicroViewToolbar }">
     <!-- 状态 1: 检测到第三方免编译微视图 (public/plugins/{plugin}/admin.html) -->
     <div v-if="hasMicroView" class="micro-view-wrapper">
       <!-- 顶部轻量级控制条 -->
-      <div class="micro-view-toolbar">
+      <div v-if="showMicroViewToolbar" class="micro-view-toolbar">
         <div class="toolbar-left">
           <el-icon class="pulse-icon"><vab-icon icon="apps-2-line" /></el-icon>
           <span class="view-title">{{ routeTitle || '免编译插件后台' }}</span>
@@ -184,10 +184,12 @@
 
 <script lang="ts" setup>
 import { openExternalUrl, serverUrl } from '/@/utils/platform'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '/@/store/modules/user'
+import { useSettingsStore } from '/@/store/modules/settings'
+import { useAclStore } from '/@/store/modules/acl'
 
 defineOptions({
   name: 'PluginRunner',
@@ -196,6 +198,12 @@ defineOptions({
 const currentRoute = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const settingsStore = useSettingsStore()
+const aclStore = useAclStore()
+
+const showMicroViewToolbar = computed(() =>
+  Boolean(settingsStore.microViewToolbar || currentRoute.query.debug_toolbar === '1' || currentRoute.meta?.showToolbar === true)
+)
 
 const routeTitle = computed(() => (currentRoute.meta?.title as string) || '')
 const isFullscreen = ref(false)
@@ -243,11 +251,16 @@ const injectMicroViewContext = (html: string, pluginName: string) => {
   const token = typeof userStore.token === 'string' ? userStore.token : ''
   const theme = document.documentElement.getAttribute('data-theme') || 'light'
   const apiBase = serverUrl('/adminapi')
+  const uploadUrl = serverUrl('/adminapi/system.attachment/upload')
+  const permissions = Array.isArray(aclStore.permission) ? [...aclStore.permission] : []
   const baseHref = serverUrl(`/plugins/${pluginName}/`)
   const ctxJson = JSON.stringify({
     token,
     theme,
     apiBase,
+    uploadUrl,
+    plugin: pluginName,
+    permissions,
     route: currentRoute.path,
   }).replace(/</g, '\\u003c')
   const headInjection = `<base href="${baseHref}" /><script>window.__HWADMIN_CONTEXT__=${ctxJson};<` + `/script>`
@@ -351,9 +364,12 @@ const onIframeLoad = () => {
         {
           type: 'HWADMIN_INIT',
           token: userStore.token,
-          userInfo: userStore.userInfo,
+          userInfo: JSON.parse(JSON.stringify(userStore.userInfo || {})),
           theme: document.documentElement.getAttribute('data-theme') || 'light',
           apiBase: serverUrl('/adminapi'),
+          uploadUrl: serverUrl('/adminapi/system.attachment/upload'),
+          plugin: resolvedPluginName.value,
+          permissions: Array.isArray(aclStore.permission) ? [...aclStore.permission] : [],
           route: currentRoute.path,
         },
         window.location.origin
@@ -361,6 +377,30 @@ const onIframeLoad = () => {
     }
   } catch {
     // 跨域微视图不传递同源凭据
+  }
+}
+
+const allowedToastLevels = ['success', 'warning', 'info', 'error'] as const
+type ToastLevel = (typeof allowedToastLevels)[number]
+
+const handleMicroViewMessage = (e: MessageEvent) => {
+  if (e.origin !== window.location.origin) return
+  const data = e.data
+  if (!data || typeof data !== 'object') return
+
+  if (data.type === 'HWADMIN_NAVIGATE') {
+    if (typeof data.path === 'string' && data.path.startsWith('/') && !data.path.startsWith('//')) {
+      void router.push(data.path)
+    }
+    return
+  }
+
+  if (data.type === 'HWADMIN_TOAST') {
+    const level: ToastLevel = allowedToastLevels.includes(data.level) ? data.level : 'info'
+    const message = typeof data.message === 'string' ? data.message : ''
+    if (message) {
+      ElMessage[level](message)
+    }
   }
 }
 
@@ -467,7 +507,12 @@ const copyTemplateCode = async () => {
 }
 
 onMounted(() => {
+  window.addEventListener('message', handleMicroViewMessage)
   detectMicroView()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('message', handleMicroViewMessage)
 })
 
 watch(() => currentRoute.path, () => {
@@ -479,6 +524,17 @@ watch(() => currentRoute.path, () => {
 .plugin-runner-container {
   padding: 20px;
   min-height: calc(100vh - 120px);
+
+  &.is-frameless {
+    padding: 0;
+    min-height: calc(100vh - 120px);
+
+    .micro-view-wrapper {
+      height: calc(100vh - 120px);
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
 
   &.is-fullscreen {
     position: fixed;

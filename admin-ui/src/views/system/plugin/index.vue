@@ -1299,8 +1299,8 @@ const selectedUpdateChannel = ref<'stable' | 'beta'>('stable')
 const frameworkUpdateDialogVisible = ref(false)
 const frameworkInfo = reactive<FrameworkReleaseInfo>({
   name: 'hwadmin',
-  current_version: '1.7.4',
-  latest_version: '1.7.4',
+  current_version: '1.8.0',
+  latest_version: '1.8.0',
   has_update: false,
   update_channel: 'stable',
   release_channel: 'stable',
@@ -1316,7 +1316,7 @@ const frameworkInfo = reactive<FrameworkReleaseInfo>({
   min_php: '8.1',
 })
 const displayCurrentVersion = computed(() => {
-  return frameworkInfo.current_version || '1.7.4'
+  return frameworkInfo.current_version || '1.8.0'
 })
 
 // 备份与指南抽屉/弹窗

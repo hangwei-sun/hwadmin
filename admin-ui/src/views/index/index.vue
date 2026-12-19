@@ -1,5 +1,22 @@
 <template>
-  <div class="hw-dashboard-container">
+  <div v-if="customWorkbenchUrl" class="custom-workbench-container">
+    <iframe
+      ref="workbenchIframeRef"
+      :src="customWorkbenchUrl"
+      class="custom-workbench-iframe"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+      @load="onWorkbenchIframeLoad"
+    />
+    <button
+      v-if="isSuperAdmin"
+      type="button"
+      class="workbench-console-switch"
+      @click="switchToSystemConsole"
+    >
+      系统控制台
+    </button>
+  </div>
+  <div v-else class="hw-dashboard-container">
     <!-- 顶部主框架版本与在线更新中枢 -->
     <div class="welcome-header">
       <div class="welcome-info">
@@ -622,10 +639,13 @@
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { reactive, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getDashboard, clearCache, checkSystemUpdates, setSystemUpdateChannel, getSystemBackups, rollbackSystemUpdate, type SystemBackupRecord } from '/@/api/hwadmin'
 import { useUserStore } from '/@/store/modules/user'
+import { useSettingsStore } from '/@/store/modules/settings'
+import { useAclStore } from '/@/store/modules/acl'
+import { serverUrl } from '/@/utils/platform'
 import FrameworkUpdateDialog, { type FrameworkReleaseInfo } from '/@/components/FrameworkUpdateDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
@@ -634,8 +654,100 @@ defineOptions({
   name: 'Index',
 })
 
+const currentRoute = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const settingsStore = useSettingsStore()
+const aclStore = useAclStore()
+
+const workbenchIframeRef = ref<HTMLIFrameElement | null>(null)
+const isSuperAdmin = computed(() => Boolean(aclStore.admin || userStore.userInfo?.is_super))
+
+const customWorkbenchUrl = computed(() => {
+  if (settingsStore.adminHomeMode !== 'custom_plugin') return ''
+  if (String(currentRoute.query.console || '') === '1') return ''
+  const rawUrl = (settingsStore.adminHomeUrl || '').trim()
+  if (rawUrl) {
+    if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+      return serverUrl(rawUrl)
+    }
+    return ''
+  }
+  const plugin = (settingsStore.homePlugin || '').trim()
+  if (/^[a-z][a-z0-9_]+$/.test(plugin)) {
+    return serverUrl(`/plugins/${plugin}/index.html?embed=admin`)
+  }
+  return ''
+})
+
+const switchToSystemConsole = () => {
+  void router.push('/index?console=1')
+}
+
+const onWorkbenchIframeLoad = () => {
+  try {
+    if (workbenchIframeRef.value?.contentWindow) {
+      workbenchIframeRef.value.contentWindow.postMessage(
+        {
+          type: 'HWADMIN_INIT',
+          token: userStore.token,
+          userInfo: JSON.parse(JSON.stringify(userStore.userInfo || {})),
+          theme: document.documentElement.getAttribute('data-theme') || 'light',
+          apiBase: serverUrl('/adminapi'),
+          uploadUrl: serverUrl('/adminapi/system.attachment/upload'),
+          plugin: (settingsStore.homePlugin || '').trim(),
+          permissions: Array.isArray(aclStore.permission) ? [...aclStore.permission] : [],
+          route: currentRoute.path,
+        },
+        window.location.origin
+      )
+    }
+  } catch {
+    // 跨域工作台不传递同源凭据
+  }
+}
+
+const handleWorkbenchMessage = (e: MessageEvent) => {
+  if (e.origin !== window.location.origin) return
+  const data = e.data
+  if (!data || typeof data !== 'object') return
+  if (data.type === 'HWADMIN_NAVIGATE') {
+    if (typeof data.path === 'string' && data.path.startsWith('/') && !data.path.startsWith('//')) {
+      void router.push(data.path)
+    }
+  }
+}
+
+let consoleInitialized = false
+const initChartObserver = () => {
+  if (chartResizeObserver) {
+    chartResizeObserver.disconnect()
+    chartResizeObserver = null
+  }
+  if (chartContainerRef.value && typeof ResizeObserver !== 'undefined') {
+    const updateChartSize = (w: number, h: number) => {
+      if (w > 0) chartSize.width = Math.max(320, Math.round(w))
+      if (h > 0) chartSize.height = Math.max(180, Math.round(h))
+    }
+    updateChartSize(chartContainerRef.value.clientWidth, chartContainerRef.value.clientHeight)
+    chartResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateChartSize(entry.contentRect.width, entry.contentRect.height)
+      }
+    })
+    chartResizeObserver.observe(chartContainerRef.value)
+  }
+}
+
+const ensureConsoleInitialized = () => {
+  void nextTick(() => {
+    initChartObserver()
+  })
+  if (!consoleInitialized) {
+    consoleInitialized = true
+    void Promise.all([fetchData(), handleCheckUpdates(false)])
+  }
+}
 const loading = ref(false)
 const clearing = ref(false)
 const checkingUpdates = ref(false)
@@ -650,7 +762,7 @@ const trendViewMode = ref<'7d' | 'realtime'>('7d')
 const frameworkInfo = reactive<FrameworkReleaseInfo>({
   name: 'hwadmin',
   current_version: '',
-  latest_version: '1.7.4',
+  latest_version: '1.8.0',
   has_update: false,
   update_channel: 'stable',
   release_channel: 'stable',
@@ -862,7 +974,7 @@ const tooltipStyle = computed(() => {
 })
 
 const displayCurrentVersion = computed(() => {
-  return frameworkInfo.current_version || systemInfo.hw_version || '1.7.4'
+  return frameworkInfo.current_version || systemInfo.hw_version || '1.8.0'
 })
 
 const openFrameworkBackupDialog = async () => {
@@ -1022,29 +1134,68 @@ const fetchData = async () => {
 }
 
 onMounted(() => {
-  if (chartContainerRef.value && typeof ResizeObserver !== 'undefined') {
-    const updateChartSize = (w: number, h: number) => {
-      if (w > 0) chartSize.width = Math.max(320, Math.round(w))
-      if (h > 0) chartSize.height = Math.max(180, Math.round(h))
-    }
-    updateChartSize(chartContainerRef.value.clientWidth, chartContainerRef.value.clientHeight)
-    chartResizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        updateChartSize(entry.contentRect.width, entry.contentRect.height)
-      }
-    })
-    chartResizeObserver.observe(chartContainerRef.value)
+  window.addEventListener('message', handleWorkbenchMessage)
+  if (!customWorkbenchUrl.value) {
+    ensureConsoleInitialized()
   }
-  void Promise.all([fetchData(), handleCheckUpdates(false)])
+})
+
+watch(customWorkbenchUrl, (nextUrl) => {
+  if (!nextUrl) {
+    ensureConsoleInitialized()
+  } else if (chartResizeObserver) {
+    chartResizeObserver.disconnect()
+    chartResizeObserver = null
+  }
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('message', handleWorkbenchMessage)
   chartResizeObserver?.disconnect()
   chartResizeObserver = null
 })
 </script>
 
 <style lang="scss" scoped>
+.custom-workbench-container {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 120px);
+  overflow: hidden;
+  background: #ffffff;
+
+  .custom-workbench-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+
+  .workbench-console-switch {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 200;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: var(--el-color-primary);
+      background: rgba(255, 255, 255, 0.94);
+      border-color: var(--el-color-primary-light-5);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+  }
+}
+
 .hw-dashboard-container {
   padding: 16px;
 

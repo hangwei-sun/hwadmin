@@ -305,9 +305,15 @@ class Plugin extends BasePlugin
                         Db::execute("ALTER TABLE \"{$fullTable}\" ADD COLUMN \"{$column}\" {$definition}");
                     }
                 } else {
-                    // MySQL
-                    $has = Db::query("SHOW COLUMNS FROM `{$fullTable}` LIKE '{$column}'");
-                    if (empty($has)) {
+                    // MySQL：使用无占位符全量 SHOW COLUMNS 并在 PHP 精确比对 Field
+                    $rows = Db::query("SHOW COLUMNS FROM `{$fullTable}`");
+                    $existing = [];
+                    foreach ($rows as $row) {
+                        if (is_array($row) && isset($row['Field'])) {
+                            $existing[] = (string) $row['Field'];
+                        }
+                    }
+                    if (!in_array($column, $existing, true)) {
                         Db::execute("ALTER TABLE `{$fullTable}` ADD COLUMN `{$column}` {$definition}");
                     }
                 }

@@ -9,3 +9,7 @@ use think\facade\Route;
 // 插件后台接口：/adminapi/plugin/{插件}/{控制器}/{操作}
 Route::any('plugin/:plugin/:controller/:action', '\\core\\plugin\\PluginDispatcher@admin')
     ->pattern(['plugin' => '[a-z][a-z0-9_]*', 'controller' => '[a-zA-Z][\w.]*', 'action' => '[a-zA-Z]\w*']);
+
+// 附件上传与下载短路由
+Route::post('system/attachment/upload', 'system.Attachment/upload');
+Route::get('system/attachment/download', 'system.Attachment/download');

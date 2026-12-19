@@ -1,3 +1,21 @@
+## [1.8.0] - 2026-12-19
+
+### DT 街舞项目实战痛点沉淀：跨库 DDL、Linux 路由兼容、微视图免工具条、工作台接管、图片自动压缩与单飞缓存
+- **P0 跨环境必修缺陷修复**：
+  - **Linux 大小写敏感插件路由兜底与 RBAC 体检**：增强 [PluginDispatcher.php](../server/core/plugin/PluginDispatcher.php) 在精确 StudlyCase 匹配失败时于控制器目录内执行唯一大小写/去下划线安全回退（严格保留基类继承与反射可见性校验）；在 [DoctorService.php](../server/core/support/DoctorService.php) 新增 `plugin_route_rbac` 体检项，自动检测 `plugin.json` 中非规范 `snake_case` 权限节点。
+  - **跨库 DDL 底座与 MySQL 8 `SHOW` 占位符修复**：新增 [SchemaHelper.php](../server/core/support/SchemaHelper.php)（严格标识符白名单校验，兼容 MySQL / PostgreSQL / SQLite，MySQL 彻底移除 `SHOW ... LIKE ?` / `SHOW INDEX ... WHERE Key_name = ?` 预处理占位符），并在 [Plugin.php](../server/core/plugin/Plugin.php) 暴露 `hasTable`、`hasColumn`、`ensureColumn`、`hasIndex`、`ensureIndex` 快捷方法；同步修复 [CrudGeneratorService.php](../server/plugins/crud/service/CrudGeneratorService.php) 与 [cms/Plugin.php](../server/plugins/cms/Plugin.php) 同源 MySQL 8 兼容性问题。
+  - **上传接口斜杠路由别名**：在 [server/app/adminapi/route/app.php](../server/app/adminapi/route/app.php) 补充 `system/attachment/upload` 与 `system/attachment/download` 兼容别名。
+- **P1 开发与交付体验升级（消除业务二开侵入框架视图）**：
+  - **免编译微视图控制条可配置与标准消息协议**：[runner.vue](../admin-ui/src/views/system/plugin/runner.vue) 控制条改为受 `micro_view_toolbar`（默认关闭）及 `?debug_toolbar=1` 控制，隐藏时 iframe 零留白占满；`HWADMIN_INIT` 增加 `uploadUrl`、`plugin`、`permissions`（去 Proxy 防 `DataCloneError`）；新增同源 `HWADMIN_NAVIGATE` 与 `HWADMIN_TOAST` 监听。
+  - **后台工作台首页支持插件接管**：新增 `admin_home_mode`、`admin_home_url` 配置，[index.vue](../admin-ui/src/views/index/index.vue) 支持安全同源相对路径 iframe 接管与 `HWADMIN_NAVIGATE` 路由跳转，同时为超级管理员保留 `?console=1` 悬浮逃生入口。
+  - **服务端图片自动压缩与 EXIF 方向矫正**：新增 [ImageCompressor.php](../server/core/support/ImageCompressor.php)（基于 GD 等比缩放、JPEG EXIF 3/6/8 旋转矫正、保留 PNG/WebP 透明通道、跳过 GIF 与小图），接入 [Attachment.php](../server/app/adminapi/controller/system/Attachment.php) 并刷新压缩后尺寸与 `sha1`。
+  - **插件静态资源版本哨兵自愈**：在 [Plugin.php](../server/core/plugin/Plugin.php) 内置 `syncPublicIfNeeded()`，一行复用 `AssetPublisher::publish()` 并写入缓存哨兵。
+- **P2 高并发防击穿缓存工具沉淀**：
+  - 新增 [SingleFlightCache.php](../server/core/support/SingleFlightCache.php)（Redis `SET NX EX` 互斥单飞 + `:stale` 兜底快照 + 非 Redis 环境平滑退化）。
+- **数据库迁移与配置同步**：
+  - 新增幂等迁移 [20261219000001_add_v180_dx_and_upload_configs.php](../server/database/migrations/20261219000001_add_v180_dx_and_upload_configs.php)，同步 [configs.php](../server/core/install/data/configs.php)、[Config.php](../server/app/adminapi/controller/system/Config.php)、[Index.php](../server/app/adminapi/controller/Index.php) 及前端 `settingsStore`/`userStore`/`Login.vue`/`config/index.vue`。
+- **版本号判定**：本次新增多项框架底座工具、系统配置项与数据库迁移，按语义化规范升 `minor`（`1.7.4` → `1.8.0`）。
+
 ## [1.7.4] - 2026-12-13
 
 ### 孤儿「留言管理」菜单清理与 2.5D 视差加载启动屏重制

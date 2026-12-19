@@ -53,9 +53,13 @@ class PluginDispatcher
         $segments = explode('.', $controller);
         $last = array_pop($segments);
         $studly = str_replace(' ', '', ucwords(str_replace('_', ' ', $last)));
-        $class = 'plugins\\' . $plugin . '\\controller\\' . $layer . '\\'
-            . ($segments ? strtolower(implode('\\', $segments)) . '\\' : '') . $studly;
+        $subNamespace = $segments ? strtolower(implode('\\', $segments)) . '\\' : '';
+        $namespace = 'plugins\\' . $plugin . '\\controller\\' . $layer . '\\' . $subNamespace;
+        $class = $namespace . $studly;
         if (!class_exists($class)) {
+            $class = $this->resolveCaseInsensitiveControllerClass($plugin, $layer, $segments, $last, $studly, $namespace);
+        }
+        if ($class === null || !class_exists($class)) {
             throw new ApiException('接口不存在', 0, null, 404);
         }
 
@@ -82,5 +86,48 @@ class PluginDispatcher
         $instance = $this->app->make($class, [], true);
         $result = $this->app->invokeMethod([$instance, $action], []);
         return $result instanceof Response ? $result : json($result);
+    }
+
+    /**
+     * 精确类名不存在时，扫描对应插件控制器目录一层 *.php 做大小写/去下划线唯一兜底匹配
+     *
+     * @param string[] $segments
+     */
+    protected function resolveCaseInsensitiveControllerClass(
+        string $plugin,
+        string $layer,
+        array $segments,
+        string $last,
+        string $studly,
+        string $namespace
+    ): ?string {
+        $dir = plugin_path($plugin) . 'controller/' . $layer . ($segments ? '/' . strtolower(implode('/', $segments)) : '');
+        if (!is_dir($dir)) {
+            return null;
+        }
+
+        $targetStudly = strtolower($studly);
+        $targetCompact = strtolower(str_replace('_', '', $last));
+        $matches = [];
+
+        foreach (glob($dir . '/*.php') ?: [] as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+            $realShortName = basename($file, '.php');
+            if (!preg_match('/^[a-zA-Z_]\w*$/', $realShortName)) {
+                continue;
+            }
+            $lowerShort = strtolower($realShortName);
+            if ($lowerShort === $targetStudly || $lowerShort === $targetCompact) {
+                $matches[] = $realShortName;
+            }
+        }
+
+        if (count($matches) !== 1) {
+            return null;
+        }
+
+        return $namespace . $matches[0];
     }
 }

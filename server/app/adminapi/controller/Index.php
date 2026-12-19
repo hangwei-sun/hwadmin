@@ -40,8 +40,12 @@ class Index extends AdminController
             'site_copyright' => (string) ($configs['site_copyright'] ?? 'Copyright © 2026 HwAdmin. All rights reserved.'),
             'beian'          => (string) ($configs['beian'] ?? ''),
             'login_captcha'  => CaptchaService::isEnabled(),
-            'home_mode'      => (string) ($configs['home_mode'] ?? 'portal'),
-            'admin_entry'    => (string) ($configs['admin_entry'] ?? 'admin'),
+            'home_mode'          => (string) ($configs['home_mode'] ?? 'portal'),
+            'home_plugin'        => (string) ($configs['home_plugin'] ?? ''),
+            'admin_home_mode'    => (string) ($configs['admin_home_mode'] ?? 'default'),
+            'admin_home_url'     => (string) ($configs['admin_home_url'] ?? ''),
+            'micro_view_toolbar' => (string) ($configs['micro_view_toolbar'] ?? '0') === '1',
+            'admin_entry'        => (string) ($configs['admin_entry'] ?? 'admin'),
         ]);
     }
 
@@ -105,8 +109,12 @@ class Index extends AdminController
             'site_copyright' => (string) ($configs['site_copyright'] ?? 'Copyright © 2026 HwAdmin. All rights reserved.'),
             'beian'          => (string) ($configs['beian'] ?? ''),
             'login_captcha'  => CaptchaService::isEnabled(),
-            'home_mode'      => (string) ($configs['home_mode'] ?? 'portal'),
-            'admin_entry'    => (string) ($configs['admin_entry'] ?? 'admin'),
+            'home_mode'          => (string) ($configs['home_mode'] ?? 'portal'),
+            'home_plugin'        => (string) ($configs['home_plugin'] ?? ''),
+            'admin_home_mode'    => (string) ($configs['admin_home_mode'] ?? 'default'),
+            'admin_home_url'     => (string) ($configs['admin_home_url'] ?? ''),
+            'micro_view_toolbar' => (string) ($configs['micro_view_toolbar'] ?? '0') === '1',
+            'admin_entry'        => (string) ($configs['admin_entry'] ?? 'admin'),
         ];
 
         $this->success([

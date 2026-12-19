@@ -216,6 +216,10 @@ onMounted(async () => {
     if (cfg.default_avatar !== undefined) settingsStore.updateDefaultAvatar(cfg.default_avatar)
     if (cfg.site_copyright) settingsStore.updateCopyright(cfg.site_copyright)
     if (cfg.beian !== undefined) settingsStore.updateBeian(cfg.beian)
+    if (cfg.home_plugin !== undefined) settingsStore.updateHomePlugin(cfg.home_plugin)
+    if (cfg.admin_home_mode !== undefined) settingsStore.updateAdminHomeMode(cfg.admin_home_mode)
+    if (cfg.admin_home_url !== undefined) settingsStore.updateAdminHomeUrl(cfg.admin_home_url)
+    if (cfg.micro_view_toolbar !== undefined) settingsStore.updateMicroViewToolbar(cfg.micro_view_toolbar)
 
     captchaEnabled.value = Boolean(cfg.login_captcha)
     if (captchaEnabled.value) {
